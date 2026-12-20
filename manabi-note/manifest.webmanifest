@@ -1,0 +1,16 @@
+{
+  "name": "学びの記事ノート",
+  "short_name": "学びノート",
+  "description": "毎日たまる学びの記事のページを開く入口",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffe3dc",
+  "theme_color": "#0d7680",
+  "lang": "ja",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>学びの記事ノート</title>
+<meta name="theme-color" content="#0d7680">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--card:light-dark(#fff4f0,#2a201b);--ink:light-dark(#1a1817,#f3e9e4);--mute:light-dark(#5b4f4a,#c4b5ad);--teal:light-dark(#0d7680,#4fb3bc)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:16px/1.7 system-ui,"Noto Sans JP",sans-serif}
+main{max-width:26rem;padding:24px 20px;text-align:center}
+img{width:96px;height:96px;border-radius:22px}
+h1{font-size:28px;margin:12px 0 4px}
+p{color:var(--mute);margin:0 0 20px}
+a.open{display:block;background:var(--teal);color:#fff;font-weight:700;font-size:18px;text-decoration:none;padding:14px;border-radius:12px}
+a.open:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.note{font-size:13px;margin-top:16px}
+</style>
+</head>
+<body>
+<main>
+<img src="icon-192.png" alt="">
+<h1>学びの記事ノート</h1>
+<p id="msg">記事のページを開いています…</p>
+<a class="open" id="open" href="https://claude.ai/artifact/CQHBM1ZmdJotNWi2oPcuim">記事を開く</a>
+<p class="note">記事はclaude.aiのページにあります。開くには、Chromeでclaude.aiにサインインしておいてください。</p>
+</main>
+<script>
+// 起動したときに一度だけ記事のページへ移る。戻ってきたときはボタンを出したままにする。
+var url=document.getElementById('open').href;
+try{
+  if(!sessionStorage.getItem('opened')){sessionStorage.setItem('opened','1');location.href=url;}
+  else{document.getElementById('msg').textContent='下のボタンで記事のページを開けます。';}
+}catch(e){document.getElementById('msg').textContent='下のボタンで記事のページを開けます。';}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}
+</script>
+</body>
+</html>
