@@ -1,0 +1,243 @@
+{
+const K='kyujitsu-v1';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(new Date());
+const daysAgo=s=>{const[a,b,c]=s.split('-').map(Number);return Math.round((new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate())-new Date(a,b-1,c))/864e5)};
+const hm=x=>Math.floor(x/60)+':'+String(x%60).padStart(2,'0');
+const toM=s=>{const[a,b]=String(s||'').split(':').map(Number);return isNaN(a)?null:a*60+(b||0)};
+const nowM=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+const dl=m=>m>=240?'半日':m>=120?'2時間':m>=90?'1時間半':m>=60?'1時間':m+'分';
+const weekKey=()=>{const d=new Date();const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return ymd(d)};
+function rng(seed){let h=1779033703;for(const c of seed)h=Math.imul(h^c.charCodeAt(0),3432918353),h=h<<13|h>>>19;return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
+
+const WX=[['sun','晴れ'],['cloud','くもり'],['rain','雨'],['snow','雪']];
+const HP=[[3,'元気'],[2,'ふつう'],[1,'だるい']];
+const MD=[['calm','のんびり'],['move','動きたい'],['make','作りたい']];
+const PL={in:'家',out:'外',rain:'外・雨OK'},EN={1:'軽め',2:'ふつう',3:'しっかり'},MV={calm:'のんびり',move:'動きたい',make:'作りたい'};
+const CT={study:['t-study','勉強'],core:['t-grow','成長の枠'],grow:['t-grow','成長'],rel:['t-rel','関連'],rand:['t-rand','ランダム'],list:['t-list','リスト']};
+
+const CORE=[
+ {id:'run',t:'ランニング',m:30,p:'out',e:2,v:'move',at:'09:00',on:true},
+ {id:'gym',t:'筋トレ',m:30,p:'in',e:2,v:'move',at:'15:00',on:true},
+ {id:'read',t:'読書',m:60,p:'in',e:1,v:'calm',at:'20:00',on:true},
+ {id:'study',t:'勉強（金融・技術・起業の種から毎日1つ）',m:60,p:'in',e:1,v:'make',at:'10:30',on:true}
+];
+const STUDY=[
+ ['金融',['新NISAのつみたて投資枠と成長投資枠の違いを図にする','金利が上がると、株・債券・住宅ローンにどう効くかをまとめる','円安と円高が、輸出企業と家計に与える影響を調べる','気になる会社の決算短信を1社読み、売上と利益の流れを書く','インフレと実質賃金の関係を、最新の統計で確かめる','複利の計算を自分で表にしてみる','日銀の金融政策の今の方針を、一言でまとめる','キャッシュフロー計算書の3つの区分を、身近な例で説明する']],
+ ['技術',['生成AIの「エージェント」とは何かを、使い道3つと一緒にまとめる','AIに資料を読ませる仕組み（RAG）を調べ、本業での使い道を考える','Pythonで簡単なデータ集計を1つ書いてみる','半導体の作られ方（設計・製造・後工程）を図にする','画像検査AIが製造現場でどう使われているかを調べる','APIとは何かを、実際の例で説明できるようにする','ExcelのPower Queryで、表の整形を1つ試す','量子コンピュータで今できることと、できないことをまとめる']],
+ ['起業の種',['身の回りの「負」を1つ選び、なぜまだ解かれていないかを3行で書く','海外で伸びている小さなサービスを1つ調べ、日本向けに置き換えて考える','新しいサービスの紹介サイトで今週の上位を見て、仕組みを1つ書き出す','1人で始められるサブスクの事例を1つ調べる','本業の「面倒」を3つ書き出し、道具にできないか考える','1つの商品で、原価・競合・価値から値段を試算する','小さな会社の失敗例を1つ読み、崩れた原因を書く','ずる賢い考え方で、今週の案を1つ点数にする']]
+];
+function studyFor(dateStr){
+ const[y,m,d]=dateStr.split('-').map(Number);const n=Math.floor(Date.UTC(y,m-1,d)/864e5);
+ const cat=STUDY[n%3];let k=Math.floor(n/3);
+ for(let i=0;i<cat[1].length;i++){const t='勉強（'+cat[0]+'）：'+cat[1][(k+i)%cat[1].length];if(!hidden(t))return t}
+ return '勉強（'+cat[0]+'）：'+cat[1][k%cat[1].length];
+}
+const SAMPLE=[
+ {t:'近所を散歩して、知らない道を1本通る',m:30,p:'out',e:2,v:'move'},
+ {t:'部屋の1か所だけ片付ける',m:30,p:'in',e:2,v:'move'},
+ {t:'noteの下書きを書く',m:60,p:'in',e:2,v:'make'},
+ {t:'日本酒の味のデータベースで、知らない銘柄を調べる',m:30,p:'in',e:1,v:'calm'},
+ {t:'行ったことのないカフェで過ごす',m:60,p:'rain',e:1,v:'calm'},
+ {t:'寒菊に似た1本を、酒屋まで探しに行く',m:120,p:'rain',e:2,v:'move'},
+ {t:'料理を1品、ていねいに作る',m:60,p:'in',e:2,v:'make'},
+ {t:'昼寝をする',m:30,p:'in',e:1,v:'calm'},
+ {t:'銭湯かサウナに行く',m:120,p:'rain',e:1,v:'calm'},
+ {t:'気になっていた展示を見に行く',m:240,p:'rain',e:2,v:'move'},
+ {t:'映画を1本選んで、通しで観る',m:120,p:'in',e:1,v:'calm'}
+];
+const GROW=[
+ {t:'仕事に関わる本を1章読み、要点を3行にまとめる',m:60,p:'in',e:1,v:'make'},
+ {t:'英語のニュースを1本読み、知らない単語を5つ覚える',m:30,p:'in',e:1,v:'calm'},
+ {t:'気になるAIの使い方を1つ試して、結果をメモする',m:60,p:'in',e:2,v:'make'},
+ {t:'経済ニュースを1本選び、自分の言葉で要約する',m:30,p:'in',e:1,v:'make'},
+ {t:'今週うまくいかなかったことと、その原因を書き出す',m:30,p:'in',e:1,v:'calm'},
+ {t:'資格の問題を10問だけ解く',m:60,p:'in',e:2,v:'make'},
+ {t:'図書館で、知らない分野の棚から1冊借りる',m:60,p:'rain',e:1,v:'calm'},
+ {t:'起業の事例を1つ調べ、自分ならどう真似るか書く',m:60,p:'in',e:2,v:'make'},
+ {t:'ストレッチを20分、ていねいにやる',m:30,p:'in',e:1,v:'move'},
+ {t:'家計の固定費を1つ見直す',m:60,p:'in',e:2,v:'make'},
+ {t:'料理のレパートリーを1品増やす',m:60,p:'in',e:2,v:'make'},
+ {t:'人に説明するつもりで、最近学んだことを1枚にまとめる',m:60,p:'in',e:2,v:'make'}
+];
+const RAND=[
+ {t:'行ったことのない駅で降りて、1時間歩く',m:120,p:'out',e:2,v:'move'},
+ {t:'しばらく話していない友人に近況を送る',m:30,p:'in',e:1,v:'calm'},
+ {t:'夕日を見に、見晴らしのいい場所へ行く',m:60,p:'out',e:1,v:'calm'},
+ {t:'初めての国のレシピで1品作る',m:120,p:'in',e:2,v:'make'},
+ {t:'地元の小さな資料館か美術館に行く',m:120,p:'rain',e:1,v:'calm'},
+ {t:'写真を10枚だけ撮ると決めて散歩する',m:60,p:'out',e:2,v:'move'},
+ {t:'誰かに手紙かはがきを1通書く',m:30,p:'in',e:1,v:'make'},
+ {t:'知らないジャンルの音楽を、アルバム1枚通して聴く',m:60,p:'in',e:1,v:'calm'},
+ {t:'日帰り温泉に行く',m:240,p:'rain',e:1,v:'calm'},
+ {t:'公園でコーヒーを淹れて飲む',m:60,p:'out',e:1,v:'calm'},
+ {t:'今日の出来事を手書きで日記にする',m:30,p:'in',e:1,v:'make'},
+ {t:'近くのお祭りやイベントを調べて、1つ行ってみる',m:120,p:'rain',e:2,v:'move'},
+ {t:'普段入らない種類のお店に入ってみる',m:60,p:'rain',e:1,v:'move'},
+ {t:'部屋の模様替えを1か所だけする',m:60,p:'in',e:2,v:'make'}
+];
+const REL=[
+ [/日本酒|酒/,[{t:'酒蔵見学を調べて、行ける蔵を1つ決める',m:30,p:'in',e:1,v:'calm'},{t:'飲んだ日本酒の感想を3行で記録する',m:30,p:'in',e:1,v:'make'},{t:'日本酒に合うつまみを1品作る',m:60,p:'in',e:2,v:'make'},{t:'酒屋で店の人におすすめを聞いてみる',m:60,p:'rain',e:1,v:'calm'}]],
+ [/本|読/,[{t:'本屋で表紙だけを見て1冊選ぶ',m:60,p:'rain',e:1,v:'calm'},{t:'読んだ本の感想を、noteの下書きにする',m:60,p:'in',e:2,v:'make'}]],
+ [/散歩|歩/,[{t:'神社かお寺を目印にして、違う道を歩く',m:60,p:'out',e:2,v:'move'},{t:'歩いた道を地図に書き込む',m:30,p:'in',e:1,v:'make'}]],
+ [/note|書/,[{t:'書きたいネタを3つメモする',m:30,p:'in',e:1,v:'make'},{t:'前に書いた下書きを1本読み直して直す',m:60,p:'in',e:2,v:'make'}]],
+ [/カフェ|コーヒー/,[{t:'カフェで飲んだ豆を買って、家で淹れてみる',m:60,p:'rain',e:1,v:'make'}]],
+ [/料理/,[{t:'作った料理を写真と一緒に記録する',m:30,p:'in',e:1,v:'make'},{t:'旬の食材を1つ買って、使い方を調べる',m:60,p:'rain',e:1,v:'make'}]],
+ [/映画/,[{t:'観た映画の監督の、別の作品を1本選ぶ',m:30,p:'in',e:1,v:'calm'}]],
+ [/片付/,[{t:'使っていない物を1つ手放す',m:30,p:'in',e:1,v:'move'}]],
+ [/銭湯|サウナ|温泉/,[{t:'行ったことのない地域の銭湯を調べて行く',m:120,p:'rain',e:1,v:'calm'}]],
+ [/展示|美術/,[{t:'見た展示の感想を一言で書いておく',m:30,p:'in',e:1,v:'make'}]],
+ [/調べ|データベース/,[{t:'調べたことを1枚にまとめる',m:30,p:'in',e:1,v:'make'}]],
+ [/ランニング|走/,[{t:'走ったことのないコースを1本決める',m:30,p:'in',e:1,v:'calm'}]],
+ [/筋トレ/,[{t:'筋トレの種目を1つ増やして、やり方を調べる',m:30,p:'in',e:1,v:'make'}]]
+];
+
+/* ---------- state ---------- */
+let st;
+function fresh(){return{list:SAMPLE.map(x=>({...x})),core:CORE.map(x=>({...x})),inp:{wx:'sun',hp:2,md:'calm',ts:'09:00',te:'21:00',meals:{b:{on:true,t:'08:30',m:30},l:{on:true,t:'12:00',m:60},d:{on:true,t:'18:30',m:60}}},plan:null,log:[],swaps:[],sug:null}}
+function norm(s){const f=fresh();if(!s||typeof s!=='object')return f;
+ const o={...f,...s};o.inp={...f.inp,...(s.inp||{})};o.inp.meals={...f.inp.meals,...((s.inp||{}).meals||{})};
+ if(!Array.isArray(o.list))o.list=f.list;if(!Array.isArray(o.core))o.core=f.core;else CORE.forEach(c=>{if(!o.core.some(x=>x.id===c.id))o.core.push({...c})});if(!Array.isArray(o.log))o.log=[];if(!Array.isArray(o.swaps))o.swaps=[];
+ o.log=o.log.filter(l=>l.d&&daysAgo(l.d)<=30);o.swaps=o.swaps.filter(w=>w.d&&daysAgo(w.d)<=30);return o}
+function load(){try{return norm(JSON.parse(localStorage.getItem(K)))}catch(e){return fresh()}}
+function save(){try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}}
+
+/* ---------- swaps (30 days, hide after 2) ---------- */
+function swapCount(t){return st.swaps.filter(w=>w.t===t&&daysAgo(w.d)<=30).length}
+const hidden=t=>swapCount(t)>=2;
+
+/* ---------- weekly suggestions ---------- */
+function weekly(){
+ const wk=weekKey();if(st.sug&&st.sug.wk===wk)return st.sug.items;
+ const r=rng(wk),have=new Set(st.list.map(x=>x.t)),pick=(arr,n)=>arr.filter(x=>!have.has(x.t)&&!hidden(x.t)).map(x=>({x,k:r()})).sort((a,b)=>a.k-b.k).slice(0,n).map(o=>({...o.x}));
+ const rel=[];REL.forEach(([re,items])=>{if(st.list.some(x=>re.test(x.t))||st.core.some(x=>x.on&&re.test(x.t)))rel.push(...items)});
+ const items=[...pick(GROW,2).map(x=>({...x,c:'grow'})),...pick(rel,2).map(x=>({...x,c:'rel'})),...pick(RAND,2).map(x=>({...x,c:'rand'}))];
+ st.sug={wk,items};save();return items;
+}
+
+/* ---------- scheduling ---------- */
+function ok(x,inp,start){
+ if(x.e>inp.hp)return false;
+ if(x.p==='out'&&(inp.wx==='rain'||inp.wx==='snow'))return false;
+ if(x.p!=='in'&&start>=17*60)return false;
+ if(/昼寝/.test(x.t)&&(start<12*60||start>=17*60))return false;
+ return !hidden(x.t);
+}
+function score(x,inp){let s=Math.random();if(x.v===inp.md)s+=3;if(inp.hp===1&&x.e===1)s+=1;if(inp.wx==='sun'&&x.p!=='in'&&inp.hp>1)s+=.8;if(x.c!=='list')s+=.4;return s}
+const THEMES=[/銭湯|サウナ|温泉/,/日本酒|酒/,/カフェ|コーヒー/,/散歩|歩/,/note|日記|手紙|書く/,/料理|レシピ|つまみ/,/映画|音楽/];
+function clash(t,usedT){return THEMES.some(re=>re.test(t)&&usedT.some(u=>re.test(u)))}
+function pool(){return[...st.list.map(x=>({...x,c:'list'})),...weekly().map(x=>({...x}))]}
+function build(inp){
+ const S=toM(inp.ts),E=toM(inp.te);if(S==null||E==null||E-S<60)return null;
+ const fixed=[];
+ [['b','朝ごはん'],['l','昼ごはん'],['d','夕ごはん']].forEach(([k,t])=>{const m=inp.meals[k];if(!m||!m.on)return;const a=toM(m.t);if(a==null)return;const s=Math.max(a,S),e=Math.min(a+(+m.m||30),E);if(e-s>=10)fixed.push({s,e,t,k:'meal'})});
+ fixed.sort((a,b)=>a.s-b.s);
+ const P=pool(),used=new Set(),out=[];
+ const cores=st.core.filter(c=>c.on).map(c=>({...c,t:c.id==='study'?studyFor(today()):c.t,c:c.id==='study'?'study':'core',atM:Math.min(toM(c.at)??S,E-180)}));
+ const left=new Set(cores.map(c=>c.id));
+ const segs=[];let cur=S;fixed.forEach(f=>{if(f.s<cur)f.s=cur;if(f.e<=f.s)return;if(f.s>cur)segs.push([cur,f.s]);segs.push(f);cur=f.e});if(cur<E)segs.push([cur,E]);
+ let since=0;
+ segs.forEach(g=>{
+  if(!Array.isArray(g)){out.push(g);since=0;return}
+  let t=g[0];const end=g[1];
+  while(end-t>=30){
+   if(since>=90&&end-t>=45){out.push({s:t,e:t+15,t:'休憩',k:'rest'});t+=15;since=0;continue}
+   const cc=cores.filter(c=>left.has(c.id)&&c.atM<=t&&c.m<=end-t&&ok(c,inp,t))[0];
+   let ch=cc;
+   if(!ch){const c=P.map((x,i)=>({x,i})).filter(o=>!used.has(o.i)&&o.x.m<=end-t&&ok(o.x,inp,t)).map(o=>({...o,sc:score(o.x,inp)-(clash(o.x.t,out.map(b=>b.t))?2.5:0)})).sort((a,b)=>b.sc-a.sc)[0];if(c){used.add(c.i);ch=c.x}}
+   else left.delete(cc.id);
+   if(!ch){out.push({s:t,e:end,t:'自由時間（スマホ以外で）',k:'free'});t=end;break}
+   out.push({s:t,e:t+ch.m,t:ch.t,k:'act',c:ch.c});t+=ch.m;since+=ch.m;
+  }
+  if(end>t){out.push({s:t,e:end,t:'ひと息',k:'rest'});since=0}
+ });
+ const miss=cores.filter(c=>left.has(c.id)).map(c=>c.id==='study'?'勉強':c.t);
+ return{d:today(),inp:JSON.parse(JSON.stringify(inp)),b:out,miss};
+}
+function swap(j){
+ const p=st.plan,b=p.b[j],len=b.e-b.s;
+ st.swaps.push({t:b.t,d:today()});
+ const usedT=new Set(p.b.filter(x=>x.k==='act').map(x=>x.t));
+ const c=pool().filter(x=>!usedT.has(x.t)&&x.m<=len&&ok(x,p.inp,b.s)).map(x=>({x,sc:score(x,p.inp)})).sort((a,c2)=>c2.sc-a.sc).map(o=>o.x)[0];
+ const nb=c?{s:b.s,e:b.s+c.m,t:c.t,k:'act',c:c.c}:{s:b.s,e:b.e,t:'自由時間（スマホ以外で）',k:'free'};
+ const rep=[nb];if(c&&len>c.m)rep.push({s:nb.e,e:b.e,t:'自由時間（スマホ以外で）',k:'free'});
+ p.b.splice(j,1,...rep);
+ toast(hidden(b.t)?'「'+b.t+'」は30日で2回替えたので、しばらく出しません':'別の予定に替えました');
+}
+
+/* ---------- render ---------- */
+let tt;function toast(m){const el=$('toast');el.textContent=m;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,3200)}
+function seg(id,arr,key){$(id).innerHTML=arr.map(([v,l])=>'<button type="button" data-v="'+v+'" aria-pressed="'+(String(st.inp[key])===String(v))+'">'+l+'</button>').join('');}
+function mealsUI(){const L={b:'朝',l:'昼',d:'夕'};$('meals').innerHTML=Object.keys(L).map(k=>{const m=st.inp.meals[k];return '<div class="meal"><label><input type="checkbox" id="mo-'+k+'" '+(m.on?'checked':'')+'>'+L[k]+'</label><input type="time" id="mt-'+k+'" value="'+esc(m.t)+'" aria-label="'+L[k]+'ごはんの時刻"><select id="mm-'+k+'" aria-label="'+L[k]+'ごはんの長さ">'+[15,30,45,60,90].map(x=>'<option value="'+x+'"'+(+m.m===x?' selected':'')+'>'+x+'分</option>').join('')+'</select></div>'}).join('')}
+function inputs(){seg('wx',WX,'wx');seg('hp',HP,'hp');seg('md',MD,'md');$('ts').value=st.inp.ts;$('te').value=st.inp.te;mealsUI()}
+const why=inp=>{const w=WX.find(x=>x[0]===inp.wx)[1],h=HP.find(x=>x[0]==inp.hp)[1],m=MD.find(x=>x[0]===inp.md)[1];return w+'・'+h+'・'+m+'で組みました。'};
+const tag=c=>CT[c]?'<span class="tag '+CT[c][0]+'">'+CT[c][1]+'</span>':'';
+function curBlock(){const p=st.plan;if(!p||p.d!==today())return null;const n=nowM();return p.b.find(b=>b.s<=n&&n<b.e)||null}
+function drawNow(){
+ const d=new Date();$('dt').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日（'+'日月火水木金土'[d.getDay()]+'）';
+ const p=st.plan,cb=curBlock();
+ if(!p||p.d!==today()){$('now').innerHTML='<div class="lb">今日の予定はまだありません</div><h2>天気と気分を選んで、1日を組みましょう</h2><div class="rw"><a class="btn c" href="#plan" style="text-decoration:none;display:inline-grid;place-items:center">予定を組む</a></div>';return}
+ if(!cb){const nx=p.b.find(b=>b.s>nowM());$('now').innerHTML=nx?'<div class="lb">次の予定 '+hm(nx.s)+'から</div><h2>'+tag(nx.c)+esc(nx.t)+'</h2>':'<div class="lb">今日の予定はおしまいです</div><h2>おつかれさまでした</h2>';return}
+ const j=p.b.indexOf(cb);
+ $('now').innerHTML='<div class="lb">今やること '+hm(cb.s)+'〜'+hm(cb.e)+'（あと'+(cb.e-nowM())+'分）</div><h2>'+tag(cb.c)+esc(cb.t)+'</h2>'+(cb.k==='act'?'<div class="rw"><button class="sm" data-dn="'+j+'" aria-pressed="'+!!cb.done+'">やった</button><button class="sm" data-sw="'+j+'">替える</button></div>':'');
+}
+function drawPlan(){
+ const el=$('plan'),p=st.plan;
+ if(!p){el.innerHTML='<div class="empty" style="margin-top:14px">「予定を組む」を押すと、ここに今日の予定が並びます。</div>';return}
+ const n=nowM(),isT=p.d===today();
+ el.innerHTML='<p class="why">'+(isT?'':'（'+esc(p.d)+'の予定）')+esc(why(p.inp))+(p.miss&&p.miss.length?' 「'+esc(p.miss.join('」「'))+'」は今日の条件では入れていません。':'')+'</p><ol class="tl">'+p.b.map((b,j)=>{
+  const on=isT&&b.s<=n&&n<b.e;
+  return '<li class="blk k-'+b.k+(on?' on':'')+(b.done?' dn':'')+'"><div class="tm">'+hm(b.s)+'<small>〜'+hm(b.e)+'</small></div><div class="tt">'+tag(b.c)+esc(b.t)+'</div>'+(b.k==='act'?'<div class="acts"><button class="sm" data-sw="'+j+'">替える</button><button class="sm" data-dn="'+j+'" aria-pressed="'+!!b.done+'">やった</button></div>':'<div></div>')+'</li>'}).join('')+'</ol><button class="sm" id="rb" style="margin-top:10px;padding:0 16px">全部組み直す</button>';
+}
+function drawIdeas(){
+ const items=weekly(),wk=st.sug.wk,[y,m,d]=wk.split('-').map(Number);
+ $('wkn').textContent=m+'月'+d+'日の週の提案です。毎週月曜に新しくなり、予定にもまざって入ります。';
+ $('study').innerHTML=tag('study')+esc(studyFor(today()).replace(/^勉強/,''));
+ const have=new Set(st.list.map(x=>x.t));
+ $('ideas').innerHTML=items.map((x,i)=>'<li><span class="t">'+tag(x.c)+esc(x.t)+'</span><span class="m">'+dl(x.m)+'・'+PL[x.p]+'</span>'+(have.has(x.t)?'<span class="m">リスト済み</span>':'<button class="sm" data-ad="'+i+'">リストへ</button>')+'</li>').join('')||'<li><span class="t">今週の提案はありません</span></li>';
+}
+function drawList(){
+ $('core').innerHTML=st.core.map((c,i)=>'<li><label style="display:flex;gap:10px;align-items:center;flex:1;min-height:44px"><input type="checkbox" data-co="'+i+'" '+(c.on?'checked':'')+' style="width:22px;height:22px;min-height:0;accent-color:var(--coral)"><span class="t">'+tag('core')+esc(c.t)+'</span></label><select data-cm="'+i+'" aria-label="'+esc(c.t)+'の時間">'+[15,30,45,60,90].map(x=>'<option value="'+x+'"'+(c.m===x?' selected':'')+'>'+x+'分</option>').join('')+'</select></li>').join('');
+ $('list').innerHTML=st.list.map((x,i)=>'<li><span class="t">'+esc(x.t)+(hidden(x.t)?' <span class="hid">しばらく出しません</span>':'')+'</span><span class="m">'+dl(x.m)+'・'+PL[x.p]+'<br>体力'+EN[x.e]+'・'+MV[x.v]+'</span><button class="x" data-del="'+i+'" aria-label="消す">×</button></li>').join('')||'<li><span class="t">まだありません</span></li>';
+}
+function drawLog(){
+ const td=st.log.filter(l=>l.d===today()),mins=td.reduce((a,l)=>a+(l.m||0),0),all=st.log.reduce((a,l)=>a+(l.m||0),0);
+ $('n1').textContent=td.length;$('n2').textContent=mins;$('n3').textContent=all;
+ $('br').style.width=Math.min(100,mins/180*100)+'%';
+ $('bt').textContent=mins>=180?'今日の目標180分に届きました。':'今日の目標は180分です。あと'+(180-mins)+'分。';
+ const g={};st.swaps.forEach(w=>{(g[w.t]=g[w.t]||[]).push(w.d)});
+ $('sw').innerHTML=Object.entries(g).sort((a,b)=>b[1].length-a[1].length).map(([t,ds])=>'<li><span class="t">'+esc(t)+(ds.length>=2?' <span class="hid">もう出しません</span>':'')+'</span><span class="m">'+ds.length+'回<br>最後 '+esc(ds[ds.length-1].slice(5).replace('-','/'))+'</span><button class="sm" data-un="'+esc(t)+'">戻す</button></li>').join('')||'<li><span class="t">まだありません</span></li>';
+}
+function all(){drawNow();drawPlan();drawIdeas();drawList();drawLog()}
+function route(){const v=(location.hash||'#plan').slice(1);const ok=['plan','ideas','list','log'].includes(v)?v:'plan';['plan','ideas','list','log'].forEach(x=>{$('v-'+x).hidden=x!==ok});document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===ok?'page':'false'))}
+
+/* ---------- events ---------- */
+function onSeg(id,key){$(id).addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;st.inp[key]=key==='hp'?+b.dataset.v:b.dataset.v;save();inputs()})}
+onSeg('wx','wx');onSeg('hp','hp');onSeg('md','md');
+['ts','te'].forEach(id=>$(id).addEventListener('change',()=>{st.inp[id]=$(id).value;save()}));
+$('meals').addEventListener('change',e=>{const id=e.target.id;const k=id.slice(3),m=st.inp.meals[k];if(!m)return;if(id.startsWith('mo-'))m.on=e.target.checked;if(id.startsWith('mt-'))m.t=e.target.value;if(id.startsWith('mm-'))m.m=+e.target.value;save()});
+$('mk').addEventListener('click',()=>{st.inp.ts=$('ts').value;st.inp.te=$('te').value;const p=build(st.inp);if(!p){toast('活動時間は1時間以上にしてください');return}st.plan=p;save();all();$('plan').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
+function blockActs(e){
+ const sw=e.target.closest('[data-sw]'),dn=e.target.closest('[data-dn]');
+ if(e.target.id==='rb'){st.plan=build(st.plan.inp);save();all();return}
+ if(sw){swap(+sw.dataset.sw);save();all();return}
+ if(dn){const b=st.plan.b[+dn.dataset.dn];b.done=!b.done;
+  if(b.done)st.log.push({d:today(),t:b.t,m:b.e-b.s,c:b.c||''});else{const i=st.log.map(l=>l.d===today()&&l.t===b.t).lastIndexOf(true);if(i>=0)st.log.splice(i,1)}
+  save();all()}
+}
+$('plan').addEventListener('click',blockActs);$('now').addEventListener('click',blockActs);
+$('ideas').addEventListener('click',e=>{const b=e.target.closest('[data-ad]');if(!b)return;const x=st.sug.items[+b.dataset.ad];st.list.push({t:x.t,m:x.m,p:x.p,e:x.e,v:x.v});save();all();toast('リストに入れました')});
+$('core').addEventListener('change',e=>{const co=e.target.dataset.co,cm=e.target.dataset.cm;if(co!=null)st.core[+co].on=e.target.checked;if(cm!=null)st.core[+cm].m=+e.target.value;save();drawList()});
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;st.list.splice(+b.dataset.del,1);save();all()});
+$('add').addEventListener('submit',e=>{e.preventDefault();const t=$('nt').value.trim();if(!t)return;st.list.push({t,m:+$('nm').value,p:$('np').value,e:+$('ne').value,v:$('nv').value});$('nt').value='';save();all();toast('リストに足しました')});
+$('sw').addEventListener('click',e=>{const b=e.target.closest('[data-un]');if(!b)return;const t=b.dataset.un;st.swaps=st.swaps.filter(w=>w.t!==t);save();all();toast('「'+t+'」をまた出すようにしました')});
+addEventListener('hashchange',route);
+
+/* ---------- start ---------- */
+function start(d){st=d&&d.list?norm(d):load();inputs();route();all();setInterval(drawNow,30000)}
+window.claude?.hot?.snapshot?.(()=>st);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+if('serviceWorker' in navigator&&location.protocol==='https:'&&location.hostname.endsWith('github.io')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}

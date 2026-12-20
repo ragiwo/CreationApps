@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>休日の時間割</title>
+<meta name="claude:search" content="天気・体調・気分と活動時間、食事の時間を入れると、やりたいことリストと毎週入れ替わる提案から休日1日の予定を自動で組むアプリです。成長につながること、リストに関連すること、ランダムな体験を週に一度提案し、替えた予定は1か月記録します。休日の時間割、スケジュール自動作成、ホーム画面に追加できるWebアプリです。">
+<meta name="theme-color" content="#ffc83d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15142b);--sun:light-dark(#ffc83d,#3a2f12);--ink:light-dark(#1c1b3a,#f4f2ff);--soft:light-dark(#55546f,#b9b6d6);--coral:#ff5a36;--panel:light-dark(#f6f5fb,#211f3d);--card:light-dark(#fffaf0,#262447);--line:light-dark(#e3e1ef,#34315a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3{font-family:"Zen Maru Gothic","Noto Sans JP",sans-serif;line-height:1.15;margin:0}
+.in{max-width:760px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left,0px))}
+header{background:var(--sun);padding:calc(18px + env(safe-area-inset-top,0px)) 0 22px}
+.date{font-size:14px;font-weight:700}
+h1{font-size:clamp(30px,8vw,44px);font-weight:900;margin:2px 0 12px}
+.now{background:var(--card);border-radius:22px;padding:16px;display:grid;gap:8px;box-shadow:0 10px 0 -6px rgba(0,0,0,.12)}
+.now .lb{font-size:13px;color:var(--soft);font-weight:700}
+.now h2{font-size:24px}
+.now .rw{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+main section{padding:22px 0 8px}
+main section[hidden]{display:none}
+h2.sec{font-size:26px;margin-bottom:6px}
+.note{font-size:13px;color:var(--soft);margin:4px 0 12px}
+.box{background:var(--panel);border-radius:20px;padding:16px;display:grid;gap:14px}
+.row{display:grid;gap:6px}
+.row>span{font-size:13px;font-weight:700}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:8px 14px;font:500 15px "Noto Sans JP";min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.times{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.meal{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px;align-items:center}
+.meal label{display:flex;gap:6px;align-items:center;font-weight:700;min-height:44px;min-width:4.5em}
+.meal input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--coral)}
+input,select{font:16px "Noto Sans JP";padding:9px 10px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:46px}
+.btn{border:0;border-radius:16px;min-height:48px;padding:10px 18px;font:700 16px "Noto Sans JP";cursor:pointer;background:var(--ink);color:var(--bg)}
+.btn.c{background:var(--coral);color:#fff}
+.btn.w{width:100%;font-size:17px}
+.sm{border:0;background:var(--panel);color:var(--ink);border-radius:12px;min-width:44px;min-height:44px;font:700 13px "Noto Sans JP";cursor:pointer;padding:0 10px}
+.sm[aria-pressed=true]{background:var(--coral);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.why{font-size:14px;margin:14px 0 8px}
+.tl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.blk{display:grid;grid-template-columns:4.1em minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border-radius:16px;padding:8px 8px 8px 12px;border-left:6px solid var(--k)}
+.blk .tm{font:700 15px "Zen Maru Gothic";line-height:1.2}
+.blk .tm small{display:block;font:500 12px "Noto Sans JP";color:var(--soft)}
+.blk .tt{font-weight:700;line-height:1.35}
+.blk.on{outline:3px solid var(--coral)}
+.blk.dn .tt{text-decoration:line-through;opacity:.6}
+.acts{display:flex;gap:4px}
+.k-act{--k:var(--coral)}.k-meal{--k:#ffb400}.k-rest{--k:#9b98b8}.k-free{--k:#5aa0e6}
+.tag{display:inline-block;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:700;margin-right:6px;vertical-align:2px;background:var(--panel);color:var(--ink)}
+.t-grow{background:#d8f0e3;color:#0d5a34}.t-study{background:#ece0ff;color:#4b2a99}.t-rel{background:#dfe9ff;color:#1d3f99}.t-rand{background:#ffe2d8;color:#8f2a0f}.t-list{background:#fff0c2;color:#6b4a00}
+.empty{background:var(--card);border-radius:16px;padding:16px;color:var(--soft)}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.list li{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.list .t{flex:1}
+.list .m{font-size:12px;color:var(--soft);text-align:end}
+.x{border:0;background:none;color:var(--soft);font-size:22px;width:44px;height:44px;border-radius:12px;cursor:pointer;flex:none}
+form{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#nt{flex:1 1 100%}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.num{background:var(--panel);border-radius:18px;padding:14px}
+.num b{display:block;font:900 clamp(28px,8vw,42px)/1 "Zen Maru Gothic";color:var(--coral)}
+.num span{font-size:13px;color:var(--soft)}
+.bar{height:14px;border-radius:99px;background:var(--panel);overflow:hidden;margin:16px 0 4px}
+.bar i{display:block;height:100%;background:var(--coral);width:0}
+.hid{font-size:12px;font-weight:700;color:var(--coral)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--ink);padding:6px max(8px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;z-index:5}
+nav a{color:var(--bg);text-decoration:none;text-align:center;font:700 13px "Noto Sans JP";border-radius:14px;padding:10px 4px;min-height:48px;display:grid;place-items:center}
+nav a[aria-current=page]{background:var(--sun);color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;font-size:14px;z-index:6;max-width:90vw}
+.toast[hidden]{display:none}
+</style>
+</head>
+<body>
+<header>
+ <div class="in">
+  <div class="date" id="dt"></div>
+  <h1>休日の時間割</h1>
+  <div class="now" id="now"></div>
+ </div>
+</header>
+<main class="in">
+ <section id="v-plan">
+  <h2 class="sec">今日の予定を組む</h2>
+  <p class="note">天気・体調・気分と時間を選んで「予定を組む」を押します。</p>
+  <div class="box">
+   <div class="row"><span>天気</span><div class="seg" id="wx"></div></div>
+   <div class="row"><span>体調</span><div class="seg" id="hp"></div></div>
+   <div class="row"><span>気分</span><div class="seg" id="md"></div></div>
+   <div class="row"><span>活動時間</span><div class="times"><input type="time" id="ts" aria-label="開始"> から <input type="time" id="te" aria-label="終了"> まで</div></div>
+   <div class="row"><span>食事</span><div id="meals" style="display:grid;gap:6px"></div></div>
+   <button class="btn c w" id="mk" type="button">予定を組む</button>
+  </div>
+  <div id="plan"></div>
+ </section>
+ <section id="v-ideas" hidden>
+  <h2 class="sec">今週の提案</h2>
+  <p class="note" id="wkn"></p>
+  <ul class="list" id="ideas"></ul>
+  <h2 class="sec" style="font-size:22px;margin-top:22px">今日の勉強</h2>
+  <p class="note">金融・技術・起業の種を1日ずつ順に回します。替えた項目は次の候補になります。</p>
+  <div class="empty" id="study" style="color:var(--ink);font-weight:700"></div>
+ </section>
+ <section id="v-list" hidden>
+  <h2 class="sec">自己成長の枠</h2>
+  <p class="note">オンにしたものは、毎日の予定に先に入れます。雨の日のランニングと、だるい日の体を使うものは外します。</p>
+  <ul class="list" id="core" style="margin-bottom:26px"></ul>
+  <h2 class="sec">やりたいことリスト</h2>
+  <p class="note">予定はこのリストと今週の提案から組みます。最初は例を入れてあります。</p>
+  <ul class="list" id="list"></ul>
+  <form id="add">
+   <input id="nt" placeholder="例：近所のパン屋まで歩く" aria-label="やりたいこと" maxlength="40">
+   <select id="nm" aria-label="かかる時間"><option value="30">30分</option><option value="60" selected>1時間</option><option value="120">2時間</option><option value="240">半日</option></select>
+   <select id="np" aria-label="場所"><option value="in">家で</option><option value="out">外で（晴れの日）</option><option value="rain">外で（雨でも行ける）</option></select>
+   <select id="ne" aria-label="体力"><option value="1">体力 軽め</option><option value="2" selected>体力 ふつう</option><option value="3">体力 しっかり</option></select>
+   <select id="nv" aria-label="気分"><option value="calm">のんびり</option><option value="move">動きたい</option><option value="make">作りたい</option></select>
+   <button class="btn" type="submit">足す</button>
+  </form>
+ </section>
+ <section id="v-log" hidden>
+  <h2 class="sec">記録</h2>
+  <div class="nums">
+   <div class="num"><b id="n1">0</b><span>今日やった予定</span></div>
+   <div class="num"><b id="n2">0</b><span>今日の分</span></div>
+   <div class="num"><b id="n3">0</b><span>30日の分</span></div>
+  </div>
+  <div class="bar"><i id="br"></i></div>
+  <p class="note" id="bt"></p>
+  <h2 class="sec" style="font-size:22px;margin-top:18px">替えた予定（30日間）</h2>
+  <p class="note">30日の間に2回以上替えた予定は、もう出しません。「戻す」で出るようになります。</p>
+  <ul class="list" id="sw"></ul>
+ </section>
+ <p class="note" style="margin-top:24px">リスト・予定・記録は、このスマホのブラウザの中にだけ保存されます。</p>
+</main>
+<nav aria-label="画面の切り替え">
+ <a href="#plan" data-v="plan">予定</a><a href="#ideas" data-v="ideas">今週の提案</a><a href="#list" data-v="list">リスト</a><a href="#log" data-v="log">記録</a>
+</nav>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
