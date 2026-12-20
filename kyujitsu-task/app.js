@@ -133,28 +133,35 @@ function build(inp){
  const S=toM(inp.ts),E=toM(inp.te);if(S==null||E==null||E-S<60)return null;
  const fixed=[];
  [['b','朝ごはん'],['l','昼ごはん'],['d','夕ごはん']].forEach(([k,t])=>{const m=inp.meals[k];if(!m||!m.on)return;const a=toM(m.t);if(a==null)return;const s=Math.max(a,S),e=Math.min(a+(+m.m||30),E);if(e-s>=10)fixed.push({s,e,t,k:'meal'})});
+ const free=(s,e)=>s>=S&&e<=E&&!fixed.some(f=>s<f.e&&f.s<e);
+ /* 1) 枠（勉強・成長）を先に、目安の時刻に近い空きへ置く */
+ const order=['study','run','gym','read'];
+ const cores=st.core.filter(c=>c.on).sort((a,b)=>(order.indexOf(a.id)+1||9)-(order.indexOf(b.id)+1||9)).map(c=>({...c,t:c.id==='study'?studyFor(today()):c.t,c:c.id==='study'?'study':'core'}));
+ const miss=[];
+ cores.forEach(c=>{
+  const pref=Math.min(Math.max(toM(c.at)??S,S),E-c.m);let placed=false;
+  for(let d=0;d<=E-S&&!placed;d+=15){for(const s of d?[pref+d,pref-d]:[pref]){if(s<S||s+c.m>E)continue;if(free(s,s+c.m)&&ok(c,inp,s)){fixed.push({s,e:s+c.m,t:c.t,k:'act',c:c.c});placed=true;break}}}
+  if(!placed)miss.push(c.id==='study'?'勉強':c.t);
+ });
  fixed.sort((a,b)=>a.s-b.s);
+ /* 2) 残りの空きをリストと今週の提案で埋める。90分続いたら15分休憩 */
  const P=pool(),used=new Set(),out=[];
- const cores=st.core.filter(c=>c.on).map(c=>({...c,t:c.id==='study'?studyFor(today()):c.t,c:c.id==='study'?'study':'core',atM:Math.min(toM(c.at)??S,E-180)}));
- const left=new Set(cores.map(c=>c.id));
- const segs=[];let cur=S;fixed.forEach(f=>{if(f.s<cur)f.s=cur;if(f.e<=f.s)return;if(f.s>cur)segs.push([cur,f.s]);segs.push(f);cur=f.e});if(cur<E)segs.push([cur,E]);
+ const segs=[];let cur=S;fixed.forEach(f=>{if(f.s>cur)segs.push([cur,f.s]);segs.push(f);cur=Math.max(cur,f.e)});if(cur<E)segs.push([cur,E]);
  let since=0;
  segs.forEach(g=>{
-  if(!Array.isArray(g)){out.push(g);since=0;return}
+  if(!Array.isArray(g)){out.push(g);since=g.k==='meal'?0:since+(g.e-g.s);return}
   let t=g[0];const end=g[1];
-  while(end-t>=30){
-   if(since>=90&&end-t>=45){out.push({s:t,e:t+15,t:'休憩',k:'rest'});t+=15;since=0;continue}
-   const cc=cores.filter(c=>left.has(c.id)&&c.atM<=t&&c.m<=end-t&&ok(c,inp,t))[0];
-   let ch=cc;
-   if(!ch){const c=P.map((x,i)=>({x,i})).filter(o=>!used.has(o.i)&&o.x.m<=end-t&&ok(o.x,inp,t)).map(o=>({...o,sc:score(o.x,inp)-(clash(o.x.t,out.map(b=>b.t))?2.5:0)})).sort((a,b)=>b.sc-a.sc)[0];if(c){used.add(c.i);ch=c.x}}
-   else left.delete(cc.id);
-   if(!ch){out.push({s:t,e:end,t:'自由時間（スマホ以外で）',k:'free'});t=end;break}
-   out.push({s:t,e:t+ch.m,t:ch.t,k:'act',c:ch.c});t+=ch.m;since+=ch.m;
+  while(end-t>=15){
+   if(since>=90){out.push({s:t,e:t+15,t:'休憩',k:'rest'});t+=15;since=0;continue}
+   if(end-t<30)break;
+   const c=P.map((x,i)=>({x,i})).filter(o=>!used.has(o.i)&&o.x.m<=end-t&&ok(o.x,inp,t)).map(o=>({...o,sc:score(o.x,inp)-(clash(o.x.t,out.concat(fixed).map(b=>b.t))?2.5:0)})).sort((a,b)=>b.sc-a.sc)[0];
+   if(!c){out.push({s:t,e:end,t:'自由時間（スマホ以外で）',k:'free'});t=end;since=0;break}
+   used.add(c.i);out.push({s:t,e:t+c.x.m,t:c.x.t,k:'act',c:c.x.c});t+=c.x.m;since+=c.x.m;
   }
   if(end>t){out.push({s:t,e:end,t:'ひと息',k:'rest'});since=0}
  });
- const miss=cores.filter(c=>left.has(c.id)).map(c=>c.id==='study'?'勉強':c.t);
- return{d:today(),inp:JSON.parse(JSON.stringify(inp)),b:out,miss};
+ const b=[];out.forEach(x=>{const l=b[b.length-1];if(l&&l.k==='rest'&&x.k==='rest'&&l.e===x.s){l.e=x.e;l.t='休憩'}else b.push(x)});
+ return{d:today(),inp:JSON.parse(JSON.stringify(inp)),b,miss};
 }
 function swap(j){
  const p=st.plan,b=p.b[j],len=b.e-b.s;
