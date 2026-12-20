@@ -16,7 +16,7 @@ const WX=[['sun','晴れ'],['cloud','くもり'],['rain','雨'],['snow','雪']];
 const HP=[[3,'元気'],[2,'ふつう'],[1,'だるい']];
 const MD=[['calm','のんびり'],['move','動きたい'],['make','作りたい']];
 const PL={in:'家',out:'外',rain:'外・雨OK'},EN={1:'軽め',2:'ふつう',3:'しっかり'},MV={calm:'のんびり',move:'動きたい',make:'作りたい'};
-const CT={study:['t-study','勉強'],core:['t-grow','成長の枠'],grow:['t-grow','成長'],rel:['t-rel','関連'],rand:['t-rand','ランダム'],list:['t-list','リスト']};
+const CT={study:['t-grow','成長'],core:['t-grow','成長'],grow:['t-grow','成長'],rel:['t-rel','関連'],rand:['t-rand','ランダム'],list:['t-list','リスト']};
 
 const CORE=[
  {id:'run',t:'ランニング',m:30,p:'out',e:2,v:'move',at:'09:00',on:true},
@@ -226,12 +226,11 @@ function drawPlan(){
 function drawIdeas(){
  const items=weekly(),wk=st.sug.wk,[y,m,d]=wk.split('-').map(Number);
  $('wkn').textContent=m+'月'+d+'日の週の提案です。毎週月曜に新しくなり、予定にもまざって入ります。';
- $('study').innerHTML=tag('study')+esc(studyFor(today()).replace(/^勉強/,''));
  const have=new Set(st.list.map(x=>x.t));
  $('ideas').innerHTML=items.map((x,i)=>'<li><span class="t">'+tag(x.c)+esc(x.t)+'</span><span class="m">'+dl(x.m)+'・'+PL[x.p]+'</span>'+(have.has(x.t)?'<span class="m">リスト済み</span>':'<button class="sm" data-ad="'+i+'">リストへ</button>')+'</li>').join('')||'<li><span class="t">今週の提案はありません</span></li>';
 }
 function drawList(){
- $('core').innerHTML=st.core.map((c,i)=>'<li><label style="display:flex;gap:10px;align-items:center;flex:1;min-height:44px"><input type="checkbox" data-co="'+i+'" '+(c.on?'checked':'')+' style="width:22px;height:22px;min-height:0;accent-color:var(--coral)"><span class="t">'+tag('core')+esc(c.t)+'</span></label><select data-cm="'+i+'" aria-label="'+esc(c.t)+'の時間">'+[15,30,45,60,90].map(x=>'<option value="'+x+'"'+(c.m===x?' selected':'')+'>'+x+'分</option>').join('')+'</select></li>').join('');
+ $('core').innerHTML=st.core.map((c,i)=>'<li><label style="display:flex;gap:10px;align-items:center;flex:1;min-height:44px"><input type="checkbox" data-co="'+i+'" '+(c.on?'checked':'')+' style="width:22px;height:22px;min-height:0;accent-color:var(--coral)"><span class="t">'+(c.id==='study'?'勉強（今日は'+esc(studyFor(today()).replace(/^勉強（(.*?)）：[\s\S]*$/,'$1'))+'）<br><span class="m">'+esc(studyFor(today()).replace(/^勉強（.*?）：/,''))+'</span>':esc(c.t))+'</span></label><select data-cm="'+i+'" aria-label="'+esc(c.t)+'の時間">'+[15,30,45,60,90].map(x=>'<option value="'+x+'"'+(c.m===x?' selected':'')+'>'+x+'分</option>').join('')+'</select></li>').join('');
  $('list').innerHTML=st.list.map((x,i)=>'<li><span class="t">'+esc(x.t)+(hidden(x.t)?' <span class="hid">しばらく出しません</span>':'')+'</span><span class="m">'+dl(x.m)+'・'+PL[x.p]+'<br>体力'+EN[x.e]+'・'+MV[x.v]+'</span><button class="x" data-del="'+i+'" aria-label="消す">×</button></li>').join('')||'<li><span class="t">まだありません</span></li>';
 }
 function drawLog(){
