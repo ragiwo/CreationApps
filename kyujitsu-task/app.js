@@ -60,7 +60,17 @@ const GROW=[
  {t:'ストレッチを20分、ていねいにやる',m:30,p:'in',e:1,v:'move'},
  {t:'家計の固定費を1つ見直す',m:60,p:'in',e:2,v:'make'},
  {t:'料理のレパートリーを1品増やす',m:60,p:'in',e:2,v:'make'},
- {t:'人に説明するつもりで、最近学んだことを1枚にまとめる',m:60,p:'in',e:2,v:'make'}
+ {t:'人に説明するつもりで、最近学んだことを1枚にまとめる',m:60,p:'in',e:2,v:'make'},
+ {t:'ニュースの見出しを10本読み、気になった1本を深掘りする',m:30,p:'in',e:1,v:'make'},
+ {t:'新しく知った言葉を5つ調べて、自分用の辞書に足す',m:30,p:'in',e:1,v:'calm'},
+ {t:'無料のオンライン講座を1本見て、要点を書く',m:60,p:'in',e:1,v:'make'},
+ {t:'仕事の段取りを1つ見直して、手順書にする',m:60,p:'in',e:2,v:'make'},
+ {t:'1か月後の自分にやってほしいことを3つ書く',m:30,p:'in',e:1,v:'calm'},
+ {t:'苦手なことを1つ選び、15分だけ練習する',m:30,p:'in',e:2,v:'make'},
+ {t:'好きなことを3分で話す練習をする',m:30,p:'in',e:1,v:'make'},
+ {t:'平均とばらつきを、身近な数字で計算してみる',m:60,p:'in',e:2,v:'make'},
+ {t:'歩きながら、店や看板の工夫を3つメモする',m:60,p:'out',e:2,v:'move'},
+ {t:'姿勢を整える体操を15分やる',m:30,p:'in',e:1,v:'move'}
 ];
 const RAND=[
  {t:'行ったことのない駅で降りて、1時間歩く',m:120,p:'out',e:2,v:'move'},
@@ -76,7 +86,18 @@ const RAND=[
  {t:'今日の出来事を手書きで日記にする',m:30,p:'in',e:1,v:'make'},
  {t:'近くのお祭りやイベントを調べて、1つ行ってみる',m:120,p:'rain',e:2,v:'move'},
  {t:'普段入らない種類のお店に入ってみる',m:60,p:'rain',e:1,v:'move'},
- {t:'部屋の模様替えを1か所だけする',m:60,p:'in',e:2,v:'make'}
+ {t:'部屋の模様替えを1か所だけする',m:60,p:'in',e:2,v:'make'},
+ {t:'乗ったことのない路線のバスで、終点まで行ってみる',m:120,p:'rain',e:1,v:'move'},
+ {t:'作った料理の盛り付けを工夫して、写真に撮る',m:60,p:'in',e:2,v:'make'},
+ {t:'近所の神社やお寺をめぐる',m:60,p:'out',e:2,v:'move'},
+ {t:'子どもの頃に好きだった遊びを1つやってみる',m:60,p:'in',e:2,v:'move'},
+ {t:'古本屋で気になる1冊を探す',m:60,p:'rain',e:1,v:'calm'},
+ {t:'部屋の明かりを落として、ゆっくりお茶をいれる',m:30,p:'in',e:1,v:'calm'},
+ {t:'地元の商店街を端から端まで歩く',m:60,p:'out',e:2,v:'move'},
+ {t:'知らない国の映画を1本観る',m:120,p:'in',e:1,v:'calm'},
+ {t:'スケッチか落書きを1枚描く',m:30,p:'in',e:1,v:'make'},
+ {t:'公園のベンチで本を読む',m:60,p:'out',e:1,v:'calm'},
+ {t:'季節の花が咲いている場所を調べて、見に行く',m:120,p:'out',e:2,v:'move'}
 ];
 const REL=[
  [/日本酒|酒/,[{t:'酒蔵見学を調べて、行ける蔵を1つ決める',m:30,p:'in',e:1,v:'calm'},{t:'飲んだ日本酒の感想を3行で記録する',m:30,p:'in',e:1,v:'make'},{t:'日本酒に合うつまみを1品作る',m:60,p:'in',e:2,v:'make'},{t:'酒屋で店の人におすすめを聞いてみる',m:60,p:'rain',e:1,v:'calm'}]],
@@ -110,11 +131,12 @@ const hidden=t=>swapCount(t)>=2;
 
 /* ---------- weekly suggestions ---------- */
 function weekly(){
- const wk=weekKey();if(st.sug&&st.sug.wk===wk)return st.sug.items;
+ const wk=weekKey();if(st.sug&&st.sug.wk===wk&&st.sug.v===2)return st.sug.items;
  const r=rng(wk),have=new Set(st.list.map(x=>x.t)),pick=(arr,n)=>arr.filter(x=>!have.has(x.t)&&!hidden(x.t)).map(x=>({x,k:r()})).sort((a,b)=>a.k-b.k).slice(0,n).map(o=>({...o.x}));
  const rel=[];REL.forEach(([re,items])=>{if(st.list.some(x=>re.test(x.t))||st.core.some(x=>x.on&&re.test(x.t)))rel.push(...items)});
- const items=[...pick(GROW,2).map(x=>({...x,c:'grow'})),...pick(rel,2).map(x=>({...x,c:'rel'})),...pick(RAND,2).map(x=>({...x,c:'rand'}))];
- st.sug={wk,items};save();return items;
+ const relItems=pick(rel,6).map(x=>({...x,c:'rel'}));const short=6-relItems.length;
+ const items=[...pick(GROW,7+Math.ceil(short/2)).map(x=>({...x,c:'grow'})),...relItems,...pick(RAND,7+Math.floor(short/2)).map(x=>({...x,c:'rand'}))];
+ st.sug={wk,v:2,items};save();return items;
 }
 
 /* ---------- scheduling ---------- */
@@ -125,7 +147,7 @@ function ok(x,inp,start){
  if(/昼寝/.test(x.t)&&(start<12*60||start>=17*60))return false;
  return !hidden(x.t);
 }
-function score(x,inp){let s=Math.random();if(x.v===inp.md)s+=3;if(inp.hp===1&&x.e===1)s+=1;if(inp.wx==='sun'&&x.p!=='in'&&inp.hp>1)s+=.8;if(x.c!=='list')s+=.4;return s}
+function score(x,inp){let s=Math.random();if(x.v===inp.md)s+=3;if(inp.hp===1&&x.e===1)s+=1;if(inp.wx==='sun'&&x.p!=='in'&&inp.hp>1)s+=.8;if(x.c!=='list')s+=.2;return s}
 const THEMES=[/銭湯|サウナ|温泉/,/日本酒|酒/,/カフェ|コーヒー/,/散歩|歩/,/note|日記|手紙|書く/,/料理|レシピ|つまみ/,/映画|音楽/];
 function clash(t,usedT){return THEMES.some(re=>re.test(t)&&usedT.some(u=>re.test(u)))}
 function pool(){return[...st.list.map(x=>({...x,c:'list'})),...weekly().map(x=>({...x}))]}
