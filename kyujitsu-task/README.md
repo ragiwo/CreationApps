@@ -1,4 +1,4 @@
-# 休日の時間割
+# 休日タスク
 
 天気・体調・気分と活動時間、食事の時間を選ぶと、休日1日の予定を自動で組むWebアプリです。スマホのホーム画面に追加して、アプリのように使えます。
 
@@ -14,5 +14,5 @@
 
 ## 使い方（スマホ）
 
-1. 公開ページ（https://ragiwo.github.io/CreationApps/kyujitsu-jikanwari/）を Chrome で開く
+1. 公開ページ（https://ragiwo.github.io/CreationApps/kyujitsu-task/）を Chrome で開く
 2. Chrome のメニューから「ホーム画面に追加」を選ぶ
