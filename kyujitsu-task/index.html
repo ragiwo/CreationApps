@@ -73,7 +73,9 @@ form{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .num span{font-size:13px;color:var(--soft)}
 .bar{height:14px;border-radius:99px;background:var(--panel);overflow:hidden;margin:16px 0 4px}
 .bar i{display:block;height:100%;background:var(--coral);width:0}
-.dfl{font-size:12px;font-weight:500;color:var(--soft)}
+.dfl{font:500 12px "Noto Sans JP";color:var(--soft);background:none;border:0;padding:4px 0;min-height:32px;cursor:pointer;text-decoration:underline dotted}
+.dfl[disabled]{text-decoration:none;cursor:default}
+.dsel{min-height:44px;font-size:14px;padding:6px 8px}
 .xph{font-size:14px;margin:-4px 0 12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .xb{flex:1 1 120px;height:10px;border-radius:99px;background:rgba(0,0,0,.14);overflow:hidden}.xb i{display:block;height:100%;background:var(--coral)}
 .lcr{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:10px;align-items:center;padding:4px 0;font-size:14px}
@@ -118,7 +120,7 @@ nav a[aria-current=page]{background:var(--sun);color:var(--ink)}
  </section>
  <section id="v-list" hidden>
   <h2 class="sec">成長</h2>
-  <p class="note">オンにしたものは、毎日の予定に先に入れます。雨の日のランニングと、だるい日の体を使うものは外します。</p>
+  <p class="note">オンにしたものは、毎日の予定に先に入れます。難易度は自分で選べます。雨の日のランニングと、だるい日の体を使うものは外します。</p>
   <ul class="list" id="core" style="margin-bottom:26px"></ul>
   <h2 class="sec">やりたいことリスト</h2>
   <p class="note">予定はこのリスト（と成長）から組みます。最初は例を入れてあります。</p>

@@ -26,7 +26,7 @@ const CORE=[
  {id:'run',t:'ランニング',m:30,p:'out',e:2,v:'move',at:'09:00',on:true},
  {id:'gym',t:'筋トレ',m:30,p:'in',e:2,v:'move',at:'15:00',on:true},
  {id:'read',t:'読書',m:60,p:'in',e:1,v:'calm',at:'20:00',on:true},
- {id:'study',t:'勉強（金融・技術・起業の種から毎日1つ）',m:60,p:'in',e:1,v:'make',at:'10:30',on:true}
+ {id:'study',t:'勉強（金融・技術・起業の種から毎日1つ）',m:60,p:'in',e:1,v:'make',at:'10:30',on:true,dif:3}
 ];
 const STUDY=[
  ['金融',['新NISAのつみたて投資枠と成長投資枠の違いを図にする','金利が上がると、株・債券・住宅ローンにどう効くかをまとめる','円安と円高が、輸出企業と家計に与える影響を調べる','気になる会社の決算短信を1社読み、売上と利益の流れを書く','インフレと実質賃金の関係を、最新の統計で確かめる','複利の計算を自分で表にしてみる','日銀の金融政策の今の方針を、一言でまとめる','キャッシュフロー計算書の3つの区分を、身近な例で説明する']],
@@ -124,7 +124,7 @@ let st;
 function fresh(){return{list:SAMPLE.map(x=>({...x})),core:CORE.map(x=>({...x})),inp:{wx:'sun',hp:2,md:'calm',ts:'09:00',te:'21:00',meals:{b:{on:true,t:'08:30',m:30},l:{on:true,t:'12:00',m:60},d:{on:true,t:'18:30',m:60}}},plan:null,log:[],swaps:[],sug:null,xp:{earned:0,spent:0},stat:{},rewards:[],redeems:[]}}
 function norm(s){const f=fresh();if(!s||typeof s!=='object')return f;
  const o={...f,...s};o.inp={...f.inp,...(s.inp||{})};o.inp.meals={...f.inp.meals,...((s.inp||{}).meals||{})};
- if(!Array.isArray(o.list))o.list=f.list;if(!Array.isArray(o.core))o.core=f.core;else CORE.forEach(c=>{if(!o.core.some(x=>x.id===c.id))o.core.push({...c})});if(!Array.isArray(o.log))o.log=[];if(!Array.isArray(o.swaps))o.swaps=[];if(!o.xp||typeof o.xp!=='object')o.xp={earned:0,spent:0};if(!o.stat||typeof o.stat!=='object')o.stat={};if(!Array.isArray(o.rewards))o.rewards=[];if(!Array.isArray(o.redeems))o.redeems=[];
+ if(!Array.isArray(o.list))o.list=f.list;if(!Array.isArray(o.core))o.core=f.core;else{CORE.forEach(c=>{if(!o.core.some(x=>x.id===c.id))o.core.push({...c})});const sc=o.core.find(x=>x.id==='study');if(sc&&!sc.dif)sc.dif=3}if(!Array.isArray(o.log))o.log=[];if(!Array.isArray(o.swaps))o.swaps=[];if(!o.xp||typeof o.xp!=='object')o.xp={earned:0,spent:0};if(!o.stat||typeof o.stat!=='object')o.stat={};if(!Array.isArray(o.rewards))o.rewards=[];if(!Array.isArray(o.redeems))o.redeems=[];
  o.log=o.log.filter(l=>l.d&&daysAgo(l.d)<=30);o.swaps=o.swaps.filter(w=>w.d&&daysAgo(w.d)<=30);return o}
 function load(){try{return norm(JSON.parse(localStorage.getItem(K)))}catch(e){return fresh()}}
 function save(){try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}}
@@ -267,7 +267,7 @@ function drawPlan(){
  const n=nowM(),isT=p.d===today();
  el.innerHTML='<p class="why">'+(isT?'':'（'+esc(p.d)+'の予定）')+esc(why(p.inp))+(p.short?' やりたいことリストの予定が足りないので、同じ予定を2回入れたり延ばしたりしています。今日の提案からリストに足してください。':'')+(p.miss&&p.miss.length?' 「'+esc(p.miss.join('」「'))+'」は今日の条件では入れていません。':'')+'</p><ol class="tl">'+p.b.map((b,j)=>{
   const on=isT&&b.s<=n&&n<b.e;
-  return '<li class="blk k-'+b.k+(on?' on':'')+(b.done?' dn':'')+'"><div class="tm">'+hm(b.s)+'<small>〜'+hm(b.e)+'</small></div><div class="tt">'+tag(b.c)+esc(b.t)+(b.k==='act'?'<br><span class="dfl">'+DIF[b.dif||difOf(b)][0]+'・'+DIF[b.dif||difOf(b)][1]+'経験値</span>':'')+'</div>'+(b.k==='act'?'<div class="acts"><button class="sm" data-mv="'+j+'" data-d="-1" aria-label="上へ">▲</button><button class="sm" data-mv="'+j+'" data-d="1" aria-label="下へ">▼</button><button class="sm" data-sw="'+j+'">替える</button><button class="sm" data-dn="'+j+'" aria-pressed="'+!!b.done+'">やった</button></div>':'')+'</li>'}).join('')+'</ol><button class="sm" id="rb" style="margin-top:10px;padding:0 16px">全部組み直す</button>';
+  return '<li class="blk k-'+b.k+(on?' on':'')+(b.done?' dn':'')+'"><div class="tm">'+hm(b.s)+'<small>〜'+hm(b.e)+'</small></div><div class="tt">'+tag(b.c)+esc(b.t)+(b.k==='act'?'<br><button class="dfl" data-pd="'+j+'"'+(b.done?' disabled':'')+' aria-label="難易度を変える">'+DIF[b.dif||difOf(b)][0]+'・'+DIF[b.dif||difOf(b)][1]+'経験値 ▾</button>':'')+'</div>'+(b.k==='act'?'<div class="acts"><button class="sm" data-mv="'+j+'" data-d="-1" aria-label="上へ">▲</button><button class="sm" data-mv="'+j+'" data-d="1" aria-label="下へ">▼</button><button class="sm" data-sw="'+j+'">替える</button><button class="sm" data-dn="'+j+'" aria-pressed="'+!!b.done+'">やった</button></div>':'')+'</li>'}).join('')+'</ol><button class="sm" id="rb" style="margin-top:10px;padding:0 16px">全部組み直す</button>';
 }
 function drawIdeas(){
  const items=daily();
@@ -276,8 +276,8 @@ function drawIdeas(){
  $('ideas').innerHTML=items.map((x,i)=>'<li><span class="t">'+tag(x.c)+esc(x.t)+'</span><span class="m">'+dl(x.m)+'・'+PL[x.p]+'</span>'+(have.has(x.t)?'<span class="m">リスト済み</span>':'<button class="sm" data-ad="'+i+'">リストへ</button>')+'</li>').join('')||'<li><span class="t">今日の提案はありません</span></li>';
 }
 function drawList(){
- $('core').innerHTML=st.core.map((c,i)=>'<li><label style="display:flex;gap:10px;align-items:center;flex:1;min-height:44px"><input type="checkbox" data-co="'+i+'" '+(c.on?'checked':'')+' style="width:22px;height:22px;min-height:0;accent-color:var(--coral)"><span class="t">'+(c.id==='study'?'勉強（今日は'+esc(studyFor(today()).replace(/^勉強（(.*?)）：[\s\S]*$/,'$1'))+'）<br><span class="m">'+esc(studyFor(today()).replace(/^勉強（.*?）：/,''))+'</span>':esc(c.t))+'</span></label><button class="sm" data-cd="'+i+'" aria-label="難易度を変える">'+DIF[difOf(c)][0]+'</button><select data-cm="'+i+'" aria-label="'+esc(c.t)+'の時間">'+[15,30,45,60,90].map(x=>'<option value="'+x+'"'+(c.m===x?' selected':'')+'>'+x+'分</option>').join('')+'</select></li>').join('');
- $('list').innerHTML=st.list.map((x,i)=>'<li><span class="t">'+esc(x.t)+(hidden(x.t)?' <span class="hid">しばらく出しません</span>':'')+'</span><span class="m">'+dl(x.m)+'・'+PL[x.p]+'<br>体力'+EN[x.e]+'・'+MV[x.v]+'</span><button class="sm" data-ld="'+i+'" aria-label="難易度を変える">'+DIF[difOf(x)][0]+'</button><button class="x" data-del="'+i+'" aria-label="消す">×</button></li>').join('')||'<li><span class="t">まだありません</span></li>';
+ $('core').innerHTML=st.core.map((c,i)=>'<li><label style="display:flex;gap:10px;align-items:center;flex:1;min-height:44px"><input type="checkbox" data-co="'+i+'" '+(c.on?'checked':'')+' style="width:22px;height:22px;min-height:0;accent-color:var(--coral)"><span class="t">'+(c.id==='study'?'勉強（今日は'+esc(studyFor(today()).replace(/^勉強（(.*?)）：[\s\S]*$/,'$1'))+'）<br><span class="m">'+esc(studyFor(today()).replace(/^勉強（.*?）：/,''))+'</span>':esc(c.t))+'</span></label><select class="dsel" data-cd="'+i+'" aria-label="難易度">'+[1,2,3].map(v=>'<option value="'+v+'"'+(difOf(c)===v?' selected':'')+'>'+DIF[v][0]+'</option>').join('')+'</select><select data-cm="'+i+'" aria-label="'+esc(c.t)+'の時間">'+[15,30,45,60,90].map(x=>'<option value="'+x+'"'+(c.m===x?' selected':'')+'>'+x+'分</option>').join('')+'</select></li>').join('');
+ $('list').innerHTML=st.list.map((x,i)=>'<li><span class="t">'+esc(x.t)+(hidden(x.t)?' <span class="hid">しばらく出しません</span>':'')+'</span><span class="m">'+dl(x.m)+'・'+PL[x.p]+'<br>体力'+EN[x.e]+'・'+MV[x.v]+'</span><select class="dsel" data-ld="'+i+'" aria-label="難易度">'+[1,2,3].map(v=>'<option value="'+v+'"'+(difOf(x)===v?' selected':'')+'>'+DIF[v][0]+'</option>').join('')+'</select><button class="x" data-del="'+i+'" aria-label="消す">×</button></li>').join('')||'<li><span class="t">まだありません</span></li>';
 }
 function drawXP(){
  const e=st.xp.earned,lv=lvOf(e),av=e-st.xp.spent,pct=Math.round(lv.into/lv.need*100);
@@ -314,6 +314,10 @@ $('mk').addEventListener('click',()=>{st.inp.ts=$('ts').value;st.inp.te=$('te').
 function blockActs(e){
  const sw=e.target.closest('[data-sw]'),dn=e.target.closest('[data-dn]'),mv=e.target.closest('[data-mv]');
  if(mv){if(move(+mv.dataset.mv,+mv.dataset.d)){save();all()}return}
+ const pd=e.target.closest('[data-pd]');
+ if(pd){const b=st.plan.b[+pd.dataset.pd];if(!b||b.done)return;const nd=(b.dif||difOf(b))%3+1;b.dif=nd;
+  const src=b.c==='study'?st.core.find(c=>c.id==='study'):b.c==='core'?st.core.find(c=>c.t===b.t):st.list.find(x=>x.t===b.t);if(src)src.dif=nd;
+  syncDif();save();all();toast('難易度を「'+DIF[nd][0]+'」にしました');return}
  if(e.target.id==='rb'){st.plan=build(st.plan.inp);save();all();return}
  if(sw){swap(+sw.dataset.sw);save();all();return}
  if(dn){const b=st.plan.b[+dn.dataset.dn];b.done=!b.done;
@@ -326,9 +330,9 @@ function blockActs(e){
 }
 $('plan').addEventListener('click',blockActs);$('now').addEventListener('click',blockActs);
 $('ideas').addEventListener('click',e=>{const b=e.target.closest('[data-ad]');if(!b)return;const x=st.sug.items[+b.dataset.ad];st.list.push({t:x.t,m:x.m,p:x.p,e:x.e,v:x.v,dif:difOf(x)});save();all();toast('リストに入れました')});
-$('core').addEventListener('click',e=>{const b=e.target.closest('[data-cd]');if(!b)return;e.preventDefault();const c=st.core[+b.dataset.cd];c.dif=difOf(c)%3+1;save();drawList()});
-$('list').addEventListener('click',e=>{const b=e.target.closest('[data-ld]');if(!b)return;const x=st.list[+b.dataset.ld];x.dif=difOf(x)%3+1;save();drawList()});
-$('core').addEventListener('change',e=>{const co=e.target.dataset.co,cm=e.target.dataset.cm;if(co!=null)st.core[+co].on=e.target.checked;if(cm!=null)st.core[+cm].m=+e.target.value;save();drawList()});
+function syncDif(){const p=st.plan;if(!p)return;p.b.forEach(b=>{if(b.k!=='act'||b.done)return;const src=b.c==='study'?st.core.find(c=>c.id==='study'):b.c==='core'?st.core.find(c=>c.t===b.t):st.list.find(x=>x.t===b.t);if(src)b.dif=difOf(src)})}
+$('list').addEventListener('change',e=>{const d=e.target.dataset.ld;if(d==null)return;st.list[+d].dif=+e.target.value;syncDif();save();all()});
+$('core').addEventListener('change',e=>{const co=e.target.dataset.co,cm=e.target.dataset.cm,cd=e.target.dataset.cd;if(cd!=null){st.core[+cd].dif=+e.target.value;syncDif();save();all();return}if(co!=null)st.core[+co].on=e.target.checked;if(cm!=null)st.core[+cm].m=+e.target.value;save();drawList()});
 $('list').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;st.list.splice(+b.dataset.del,1);save();all()});
 $('add').addEventListener('submit',e=>{e.preventDefault();const t=$('nt').value.trim();if(!t)return;st.list.push({t,m:+$('nm').value,p:$('np').value,e:+$('ne').value,v:$('nv').value,dif:+$('nd').value});$('nt').value='';save();all();toast('リストに足しました')});
 $('sw').addEventListener('click',e=>{const b=e.target.closest('[data-un]');if(!b)return;const t=b.dataset.un;st.swaps=st.swaps.filter(w=>w.t!==t);save();all();toast('「'+t+'」をまた出すようにしました')});
@@ -341,7 +345,7 @@ addEventListener('hashchange',route);
 /* ---------- start ---------- */
 function okIdea(x){return x&&typeof x.t==='string'&&x.t.trim()&&x.t.length<=60&&[15,30,45,60,90,120,180,240].includes(+x.m)&&PL[x.p]&&[1,2,3].includes(+x.e)&&MV[x.v]&&['grow','rel','rand'].includes(x.c)}
 function loadIdeas(){fetch('ideas.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!Array.isArray(j.items))return;const items=j.items.filter(okIdea).map(x=>({t:x.t.trim(),m:+x.m,p:x.p,e:+x.e,v:x.v,c:x.c}));if(!items.length)return;const u=String(j.updated||'');if(st.ext&&st.ext.u===u&&st.ext.items.length===items.length)return;st.ext={u,items};save();all()}).catch(()=>{})}
-function start(d){st=d&&d.list?norm(d):load();inputs();route();all();setInterval(drawNow,30000);loadIdeas()}
+function start(d){st=d&&d.list?norm(d):load();syncDif();inputs();route();all();setInterval(drawNow,30000);loadIdeas()}
 window.claude?.hot?.snapshot?.(()=>st);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 if('serviceWorker' in navigator&&location.protocol==='https:'&&location.hostname.endsWith('github.io')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
