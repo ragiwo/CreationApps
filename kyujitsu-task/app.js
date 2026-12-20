@@ -140,7 +140,7 @@ function build(inp){
  const miss=[];
  cores.forEach(c=>{
   const pref=Math.min(Math.max(toM(c.at)??S,S),E-c.m);let placed=false;
-  for(let d=0;d<=E-S&&!placed;d+=15){for(const s of d?[pref+d,pref-d]:[pref]){if(s<S||s+c.m>E)continue;if(free(s,s+c.m)&&ok(c,inp,s)){fixed.push({s,e:s+c.m,t:c.t,k:'act',c:c.c});placed=true;break}}}
+  for(let d=0;d<=E-S&&!placed;d+=15){for(const s of d?[pref+d,pref-d]:[pref]){if(s<S||s+c.m>E)continue;if(free(s,s+c.m)&&ok(c,inp,s)){fixed.push({s,e:s+c.m,t:c.t,k:'act',c:c.c,m:c.m});placed=true;break}}}
   if(!placed)miss.push(c.id==='study'?'勉強':c.t);
  });
  fixed.sort((a,b)=>a.s-b.s);
@@ -155,7 +155,7 @@ function build(inp){
    if(since>=90&&end-t>=45){out.push({s:t,e:t+15,t:'休憩',k:'rest'});t+=15;since=0;continue}
    const c=P.map((x,i)=>({x,i})).filter(o=>!used.has(o.i)&&o.x.m<=end-t&&ok(o.x,inp,t)).map(o=>({...o,sc:score(o.x,inp)-(clash(o.x.t,out.concat(fixed).map(b=>b.t))?2.5:0)})).sort((a,b)=>b.sc-a.sc)[0];
    if(!c){out.push({s:t,e:end,t:'自由時間（スマホ以外で）',k:'free'});t=end;since=0;break}
-   used.add(c.i);out.push({s:t,e:t+c.x.m,t:c.x.t,k:'act',c:c.x.c});t+=c.x.m;since+=c.x.m;
+   used.add(c.i);out.push({s:t,e:t+c.x.m,t:c.x.t,k:'act',c:c.x.c,m:c.x.m});t+=c.x.m;since+=c.x.m;
   }
   if(end>t){const l=out[out.length-1];
    if(l&&l.e===t&&l.k==='act'&&l.c!=='core'&&l.c!=='study'){l.e=end;since+=end-t}
@@ -170,12 +170,35 @@ function swap(j){
  st.swaps.push({t:b.t,d:today()});
  const usedT=new Set(p.b.filter(x=>x.k==='act').map(x=>x.t));
  const c=pool().filter(x=>!usedT.has(x.t)&&x.m<=len&&ok(x,p.inp,b.s)).map(x=>({x,sc:score(x,p.inp)})).sort((a,c2)=>c2.sc-a.sc).map(o=>o.x)[0];
- const nb=c?{s:b.s,e:b.s+c.m,t:c.t,k:'act',c:c.c}:{s:b.s,e:b.e,t:'自由時間（スマホ以外で）',k:'free'};
+ const nb=c?{s:b.s,e:b.s+c.m,t:c.t,k:'act',c:c.c,m:c.m}:{s:b.s,e:b.e,t:'自由時間（スマホ以外で）',k:'free'};
  const rep=[nb];if(c&&len>c.m)rep.push({s:nb.e,e:b.e,t:'自由時間（スマホ以外で）',k:'free'});
  p.b.splice(j,1,...rep);
  toast(hidden(b.t)?'「'+b.t+'」は30日で2回替えたので、しばらく出しません':'別の予定に替えました');
 }
 
+/* ---------- reorder ---------- */
+function runsOf(b){const r=[];let cur=null;b.forEach((x,i)=>{if(x.k==='meal'){cur=null;return}if(!cur){cur={s:x.s,e:x.e,acts:[]};r.push(cur)}cur.e=x.e;if(x.k==='act')cur.acts.push(x)});return r}
+function layout(run){
+ const out=[];let t=run.s,since=0;const dur=a=>a.m||a.e-a.s;
+ run.acts.forEach((a,i)=>{a._r=run.acts.slice(i).reduce((x,y)=>x+dur(y),0)});
+ for(const a of run.acts){const m=dur(a);
+  if(since>=90&&run.e-t>=15+a._r){out.push({s:t,e:t+15,t:'休憩',k:'rest'});t+=15;since=0}
+  if(t+m>run.e)return null;
+  const o={...a,s:t,e:t+m};delete o._r;out.push(o);t+=m;since+=m}
+ if(run.e>t){const l=out[out.length-1];const left=run.e-t;
+  if(left<30&&l&&l.c!=='core'&&l.c!=='study')l.e=run.e;
+  else out.push({s:t,e:run.e,t:left>=30?'自由時間（スマホ以外で）':'すきま時間（次の準備）',k:'free'})}
+ return out;
+}
+function move(j,dir){
+ const p=st.plan,acts=p.b.map((x,i)=>x.k==='act'?i:-1).filter(i=>i>=0),pos=acts.indexOf(j),k=acts[pos+dir];
+ if(k==null){toast(dir<0?'これより前の予定はありません':'これより後の予定はありません');return false}
+ const A=p.b[j],B=p.b[k],runs=runsOf(p.b);
+ runs.forEach(r=>{r.acts=r.acts.map(x=>x===A?B:x===B?A:x)});
+ const laid=runs.map(layout);if(laid.some(x=>!x)){toast('入れ替えると時間に収まらないので、動かせません');return false}
+ const nb=[];let ri=0,inRun=false;p.b.forEach(x=>{if(x.k==='meal'){nb.push(x);inRun=false;return}if(!inRun){nb.push(...laid[ri++]);inRun=true}});
+ p.b=nb;return true;
+}
 /* ---------- render ---------- */
 let tt;function toast(m){const el=$('toast');el.textContent=m;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,3200)}
 function seg(id,arr,key){$(id).innerHTML=arr.map(([v,l])=>'<button type="button" data-v="'+v+'" aria-pressed="'+(String(st.inp[key])===String(v))+'">'+l+'</button>').join('');}
@@ -198,7 +221,7 @@ function drawPlan(){
  const n=nowM(),isT=p.d===today();
  el.innerHTML='<p class="why">'+(isT?'':'（'+esc(p.d)+'の予定）')+esc(why(p.inp))+(p.miss&&p.miss.length?' 「'+esc(p.miss.join('」「'))+'」は今日の条件では入れていません。':'')+'</p><ol class="tl">'+p.b.map((b,j)=>{
   const on=isT&&b.s<=n&&n<b.e;
-  return '<li class="blk k-'+b.k+(on?' on':'')+(b.done?' dn':'')+'"><div class="tm">'+hm(b.s)+'<small>〜'+hm(b.e)+'</small></div><div class="tt">'+tag(b.c)+esc(b.t)+'</div>'+(b.k==='act'?'<div class="acts"><button class="sm" data-sw="'+j+'">替える</button><button class="sm" data-dn="'+j+'" aria-pressed="'+!!b.done+'">やった</button></div>':'<div></div>')+'</li>'}).join('')+'</ol><button class="sm" id="rb" style="margin-top:10px;padding:0 16px">全部組み直す</button>';
+  return '<li class="blk k-'+b.k+(on?' on':'')+(b.done?' dn':'')+'"><div class="tm">'+hm(b.s)+'<small>〜'+hm(b.e)+'</small></div><div class="tt">'+tag(b.c)+esc(b.t)+'</div>'+(b.k==='act'?'<div class="acts"><button class="sm" data-mv="'+j+'" data-d="-1" aria-label="上へ">▲</button><button class="sm" data-mv="'+j+'" data-d="1" aria-label="下へ">▼</button><button class="sm" data-sw="'+j+'">替える</button><button class="sm" data-dn="'+j+'" aria-pressed="'+!!b.done+'">やった</button></div>':'')+'</li>'}).join('')+'</ol><button class="sm" id="rb" style="margin-top:10px;padding:0 16px">全部組み直す</button>';
 }
 function drawIdeas(){
  const items=weekly(),wk=st.sug.wk,[y,m,d]=wk.split('-').map(Number);
@@ -229,7 +252,8 @@ onSeg('wx','wx');onSeg('hp','hp');onSeg('md','md');
 $('meals').addEventListener('change',e=>{const id=e.target.id;const k=id.slice(3),m=st.inp.meals[k];if(!m)return;if(id.startsWith('mo-'))m.on=e.target.checked;if(id.startsWith('mt-'))m.t=e.target.value;if(id.startsWith('mm-'))m.m=+e.target.value;save()});
 $('mk').addEventListener('click',()=>{st.inp.ts=$('ts').value;st.inp.te=$('te').value;const p=build(st.inp);if(!p){toast('活動時間は1時間以上にしてください');return}st.plan=p;save();all();$('plan').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
 function blockActs(e){
- const sw=e.target.closest('[data-sw]'),dn=e.target.closest('[data-dn]');
+ const sw=e.target.closest('[data-sw]'),dn=e.target.closest('[data-dn]'),mv=e.target.closest('[data-mv]');
+ if(mv){if(move(+mv.dataset.mv,+mv.dataset.d)){save();all()}return}
  if(e.target.id==='rb'){st.plan=build(st.plan.inp);save();all();return}
  if(sw){swap(+sw.dataset.sw);save();all();return}
  if(dn){const b=st.plan.b[+dn.dataset.dn];b.done=!b.done;
