@@ -129,14 +129,18 @@ function save(){try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}}
 function swapCount(t){return st.swaps.filter(w=>w.t===t&&daysAgo(w.d)<=30).length}
 const hidden=t=>swapCount(t)>=2;
 
-/* ---------- weekly suggestions ---------- */
-function weekly(){
- const wk=weekKey();if(st.sug&&st.sug.wk===wk&&st.sug.v===2)return st.sug.items;
- const r=rng(wk),have=new Set(st.list.map(x=>x.t)),pick=(arr,n)=>arr.filter(x=>!have.has(x.t)&&!hidden(x.t)).map(x=>({x,k:r()})).sort((a,b)=>a.k-b.k).slice(0,n).map(o=>({...o.x}));
- const rel=[];REL.forEach(([re,items])=>{if(st.list.some(x=>re.test(x.t))||st.core.some(x=>x.on&&re.test(x.t)))rel.push(...items)});
- const relItems=pick(rel,6).map(x=>({...x,c:'rel'}));const short=6-relItems.length;
- const items=[...pick(GROW,7+Math.ceil(short/2)).map(x=>({...x,c:'grow'})),...relItems,...pick(RAND,7+Math.floor(short/2)).map(x=>({...x,c:'rand'}))];
- st.sug={wk,v:2,items};save();return items;
+/* ---------- daily suggestions ---------- */
+function daily(){
+ const day=today(),ver=(st.ext&&st.ext.u)||'';if(st.sug&&st.sug.d===day&&st.sug.v===3&&(st.sug.u||'')===ver)return st.sug.items;
+ const r=rng(day+ver),have=new Set(st.list.map(x=>x.t)),seen=st.seen||{};
+ const fresh=t=>!seen[t]||daysAgo(seen[t])>7||seen[t]===day;
+ const ext=(st.ext&&st.ext.items)||[],X=c=>ext.filter(x=>x.c===c).map(x=>({...x,_x:1}));
+ const pick=(arr,n)=>{const u=new Set();return arr.filter(x=>!have.has(x.t)&&!hidden(x.t)&&!u.has(x.t)&&u.add(x.t)).map(x=>({x,k:r()+(fresh(x.t)?0:1)-(x._x?.5:0)})).sort((a,b)=>a.k-b.k).slice(0,n).map(o=>{const y={...o.x};delete y._x;return y})};
+ const rel=X('rel');REL.forEach(([re,items])=>{if(st.list.some(x=>re.test(x.t))||st.core.some(x=>x.on&&re.test(x.t)))rel.push(...items)});
+ const relItems=pick(rel,3).map(x=>({...x,c:'rel'}));const short=3-relItems.length;
+ const items=[...pick([...X('grow'),...GROW],4+Math.ceil(short/2)).map(x=>({...x,c:'grow'})),...relItems,...pick([...X('rand'),...RAND],3+Math.floor(short/2)).map(x=>({...x,c:'rand'}))];
+ st.seen=Object.fromEntries(Object.entries(seen).filter(([t,d])=>daysAgo(d)<=30));items.forEach(x=>st.seen[x.t]=day);
+ st.sug={d:day,v:3,u:ver,items};save();return items;
 }
 
 /* ---------- scheduling ---------- */
@@ -147,10 +151,10 @@ function ok(x,inp,start){
  if(/昼寝/.test(x.t)&&(start<12*60||start>=17*60))return false;
  return !hidden(x.t);
 }
-function score(x,inp){let s=Math.random();if(x.v===inp.md)s+=3;if(inp.hp===1&&x.e===1)s+=1;if(inp.wx==='sun'&&x.p!=='in'&&inp.hp>1)s+=.8;if(x.c!=='list')s+=.2;return s}
+function score(x,inp){let s=Math.random();if(x.v===inp.md)s+=3;if(inp.hp===1&&x.e===1)s+=1;if(inp.wx==='sun'&&x.p!=='in'&&inp.hp>1)s+=.8;return s}
 const THEMES=[/銭湯|サウナ|温泉/,/日本酒|酒/,/カフェ|コーヒー/,/散歩|歩/,/note|日記|手紙|書く/,/料理|レシピ|つまみ/,/映画|音楽/];
 function clash(t,usedT){return THEMES.some(re=>re.test(t)&&usedT.some(u=>re.test(u)))}
-function pool(){return[...st.list.map(x=>({...x,c:'list'})),...weekly().map(x=>({...x}))]}
+function pool(){return st.list.map(x=>({...x,c:'list'}))}
 function extra(){const seen=new Set();return[...GROW.map(x=>({...x,c:'grow'})),...RAND.map(x=>({...x,c:'rand'})),...REL.flatMap(r=>r[1]).map(x=>({...x,c:'rel'}))].filter(x=>!seen.has(x.t)&&seen.add(x.t))}
 function mergeGaps(b){
  const nice=x=>x&&x.k==='act'&&x.c!=='core'&&x.c!=='study';
@@ -158,6 +162,7 @@ function mergeGaps(b){
   const pv=b[i-1],nx=b[i+1];
   if(nice(pv)&&pv.e===g.s)pv.e=g.e;
   else if(nice(nx)&&nx.s===g.e)nx.s=g.s;
+  else if(g.e-g.s>=30){g.k='free';g.t='空き（リストに足すと予定が入ります）';continue}
   else if(pv&&pv.k==='meal'&&pv.e===g.s)pv.e=g.e;
   else if(nx&&nx.k==='meal'&&nx.s===g.e)nx.s=g.s;
   else if(pv&&pv.k!=='rest'&&pv.e===g.s)pv.e=g.e;
@@ -182,8 +187,8 @@ function build(inp){
   if(!placed)miss.push(c.id==='study'?'勉強':c.t);
  });
  fixed.sort((a,b)=>a.s-b.s);
- /* 2) 残りの空きをリストと今週の提案で埋める。90分続いたら15分休憩 */
- const P=pool(),used=new Set(),out=[];
+ /* 2) 残りの空きをやりたいことリストだけで埋める。90分続いたら15分休憩 */
+ const P=pool(),used=new Set(),out=[];let short=false;
  const segs=[];let cur=S;fixed.forEach(f=>{if(f.s>cur)segs.push([cur,f.s]);segs.push(f);cur=Math.max(cur,f.e)});if(cur<E)segs.push([cur,E]);
  let since=0;
  segs.forEach(g=>{
@@ -194,14 +199,14 @@ function build(inp){
    const c=P.map((x,i)=>({x,i})).filter(o=>!used.has(o.i)&&o.x.m<=end-t&&ok(o.x,inp,t)).map(o=>({...o,sc:score(o.x,inp)-(clash(o.x.t,out.concat(fixed).map(b=>b.t))?2.5:0)})).sort((a,b)=>b.sc-a.sc)[0];
    let x=c?c.x:null;
    if(c)used.add(c.i);
-   else{const ut=new Set(out.concat(fixed).map(b=>b.t));x=extra().filter(y=>!ut.has(y.t)&&!P.some(q=>q.t===y.t)&&y.m<=end-t&&ok(y,inp,t)).map(y=>({y,sc:score(y,inp)})).sort((a,b)=>b.sc-a.sc).map(o=>o.y)[0]}
+   else{const l=out[out.length-1],cnt=y=>out.filter(b=>b.t===y.t).length;x=P.filter(y=>y.m<=end-t&&ok(y,inp,t)&&!(l&&l.t===y.t)&&cnt(y)<2).map(y=>({y,sc:score(y,inp)})).sort((a,b)=>b.sc-a.sc).map(o=>o.y)[0];short=true}
    if(!x)break;
    out.push({s:t,e:t+x.m,t:x.t,k:'act',c:x.c,m:x.m});t+=x.m;since+=x.m;
   }
-  if(end>t)out.push({s:t,e:end,k:'gap',t:''});
+  if(end>t){out.push({s:t,e:end,k:'gap',t:''});if(end-t>=30)short=true}
  });
  const b=mergeGaps(out);
- return{d:today(),inp:JSON.parse(JSON.stringify(inp)),b,miss};
+ return{d:today(),inp:JSON.parse(JSON.stringify(inp)),b,miss,short};
 }
 function swap(j){
  const p=st.plan,b=p.b[j],len=b.e-b.s;
@@ -256,15 +261,15 @@ function drawPlan(){
  const el=$('plan'),p=st.plan;
  if(!p){el.innerHTML='<div class="empty" style="margin-top:14px">「予定を組む」を押すと、ここに今日の予定が並びます。</div>';return}
  const n=nowM(),isT=p.d===today();
- el.innerHTML='<p class="why">'+(isT?'':'（'+esc(p.d)+'の予定）')+esc(why(p.inp))+(p.miss&&p.miss.length?' 「'+esc(p.miss.join('」「'))+'」は今日の条件では入れていません。':'')+'</p><ol class="tl">'+p.b.map((b,j)=>{
+ el.innerHTML='<p class="why">'+(isT?'':'（'+esc(p.d)+'の予定）')+esc(why(p.inp))+(p.short?' やりたいことリストの予定が足りないので、同じ予定を2回入れたり延ばしたりしています。今日の提案からリストに足してください。':'')+(p.miss&&p.miss.length?' 「'+esc(p.miss.join('」「'))+'」は今日の条件では入れていません。':'')+'</p><ol class="tl">'+p.b.map((b,j)=>{
   const on=isT&&b.s<=n&&n<b.e;
   return '<li class="blk k-'+b.k+(on?' on':'')+(b.done?' dn':'')+'"><div class="tm">'+hm(b.s)+'<small>〜'+hm(b.e)+'</small></div><div class="tt">'+tag(b.c)+esc(b.t)+'</div>'+(b.k==='act'?'<div class="acts"><button class="sm" data-mv="'+j+'" data-d="-1" aria-label="上へ">▲</button><button class="sm" data-mv="'+j+'" data-d="1" aria-label="下へ">▼</button><button class="sm" data-sw="'+j+'">替える</button><button class="sm" data-dn="'+j+'" aria-pressed="'+!!b.done+'">やった</button></div>':'')+'</li>'}).join('')+'</ol><button class="sm" id="rb" style="margin-top:10px;padding:0 16px">全部組み直す</button>';
 }
 function drawIdeas(){
- const items=weekly(),wk=st.sug.wk,[y,m,d]=wk.split('-').map(Number);
- $('wkn').textContent=m+'月'+d+'日の週の提案です。毎週月曜に新しくなり、予定にもまざって入ります。';
+ const items=daily();
+ $('wkn').textContent='毎日10個、新しい案が出ます。気に入ったものを「リストへ」で入れると、予定に入るようになります。';
  const have=new Set(st.list.map(x=>x.t));
- $('ideas').innerHTML=items.map((x,i)=>'<li><span class="t">'+tag(x.c)+esc(x.t)+'</span><span class="m">'+dl(x.m)+'・'+PL[x.p]+'</span>'+(have.has(x.t)?'<span class="m">リスト済み</span>':'<button class="sm" data-ad="'+i+'">リストへ</button>')+'</li>').join('')||'<li><span class="t">今週の提案はありません</span></li>';
+ $('ideas').innerHTML=items.map((x,i)=>'<li><span class="t">'+tag(x.c)+esc(x.t)+'</span><span class="m">'+dl(x.m)+'・'+PL[x.p]+'</span>'+(have.has(x.t)?'<span class="m">リスト済み</span>':'<button class="sm" data-ad="'+i+'">リストへ</button>')+'</li>').join('')||'<li><span class="t">今日の提案はありません</span></li>';
 }
 function drawList(){
  $('core').innerHTML=st.core.map((c,i)=>'<li><label style="display:flex;gap:10px;align-items:center;flex:1;min-height:44px"><input type="checkbox" data-co="'+i+'" '+(c.on?'checked':'')+' style="width:22px;height:22px;min-height:0;accent-color:var(--coral)"><span class="t">'+(c.id==='study'?'勉強（今日は'+esc(studyFor(today()).replace(/^勉強（(.*?)）：[\s\S]*$/,'$1'))+'）<br><span class="m">'+esc(studyFor(today()).replace(/^勉強（.*?）：/,''))+'</span>':esc(c.t))+'</span></label><select data-cm="'+i+'" aria-label="'+esc(c.t)+'の時間">'+[15,30,45,60,90].map(x=>'<option value="'+x+'"'+(c.m===x?' selected':'')+'>'+x+'分</option>').join('')+'</select></li>').join('');
@@ -305,7 +310,9 @@ $('sw').addEventListener('click',e=>{const b=e.target.closest('[data-un]');if(!b
 addEventListener('hashchange',route);
 
 /* ---------- start ---------- */
-function start(d){st=d&&d.list?norm(d):load();inputs();route();all();setInterval(drawNow,30000)}
+function okIdea(x){return x&&typeof x.t==='string'&&x.t.trim()&&x.t.length<=60&&[15,30,45,60,90,120,180,240].includes(+x.m)&&PL[x.p]&&[1,2,3].includes(+x.e)&&MV[x.v]&&['grow','rel','rand'].includes(x.c)}
+function loadIdeas(){fetch('ideas.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!Array.isArray(j.items))return;const items=j.items.filter(okIdea).map(x=>({t:x.t.trim(),m:+x.m,p:x.p,e:+x.e,v:x.v,c:x.c}));if(!items.length)return;const u=String(j.updated||'');if(st.ext&&st.ext.u===u&&st.ext.items.length===items.length)return;st.ext={u,items};save();all()}).catch(()=>{})}
+function start(d){st=d&&d.list?norm(d):load();inputs();route();all();setInterval(drawNow,30000);loadIdeas()}
 window.claude?.hot?.snapshot?.(()=>st);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 if('serviceWorker' in navigator&&location.protocol==='https:'&&location.hostname.endsWith('github.io')){navigator.serviceWorker.register('sw.js').catch(()=>{})}

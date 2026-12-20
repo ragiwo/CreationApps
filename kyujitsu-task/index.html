@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>休日タスク</title>
-<meta name="claude:search" content="天気・体調・気分と活動時間、食事の時間を入れると、やりたいことリストと毎週入れ替わる提案から休日1日の予定を自動で組むアプリです。成長につながること、リストに関連すること、ランダムな体験を週に一度提案し、替えた予定は1か月記録します。休日タスク、スケジュール自動作成、ホーム画面に追加できるWebアプリです。">
+<meta name="claude:search" content="天気・体調・気分と活動時間、食事の時間を入れると、やりたいことリストと毎日の提案を取り込んだリストから休日1日の予定を自動で組むアプリです。成長につながること、リストに関連すること、ランダムな体験を週に一度提案し、替えた予定は1か月記録します。休日タスク、スケジュール自動作成、ホーム画面に追加できるWebアプリです。">
 <meta name="theme-color" content="#ffc83d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -104,7 +104,7 @@ nav a[aria-current=page]{background:var(--sun);color:var(--ink)}
   <div id="plan"></div>
  </section>
  <section id="v-ideas" hidden>
-  <h2 class="sec">今週の提案</h2>
+  <h2 class="sec">今日の提案</h2>
   <p class="note" id="wkn"></p>
   <ul class="list" id="ideas"></ul>
  </section>
@@ -113,7 +113,7 @@ nav a[aria-current=page]{background:var(--sun);color:var(--ink)}
   <p class="note">オンにしたものは、毎日の予定に先に入れます。雨の日のランニングと、だるい日の体を使うものは外します。</p>
   <ul class="list" id="core" style="margin-bottom:26px"></ul>
   <h2 class="sec">やりたいことリスト</h2>
-  <p class="note">予定はこのリストと今週の提案から組みます。最初は例を入れてあります。</p>
+  <p class="note">予定はこのリスト（と成長）から組みます。最初は例を入れてあります。</p>
   <ul class="list" id="list"></ul>
   <form id="add">
    <input id="nt" placeholder="例：近所のパン屋まで歩く" aria-label="やりたいこと" maxlength="40">
@@ -140,7 +140,7 @@ nav a[aria-current=page]{background:var(--sun);color:var(--ink)}
  <p class="note" style="margin-top:24px">リスト・予定・記録は、このスマホのブラウザの中にだけ保存されます。</p>
 </main>
 <nav aria-label="画面の切り替え">
- <a href="#plan" data-v="plan">予定</a><a href="#ideas" data-v="ideas">今週の提案</a><a href="#list" data-v="list">リスト</a><a href="#log" data-v="log">記録</a>
+ <a href="#plan" data-v="plan">予定</a><a href="#ideas" data-v="ideas">今日の提案</a><a href="#list" data-v="list">リスト</a><a href="#log" data-v="log">記録</a>
 </nav>
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="app.js"></script>
