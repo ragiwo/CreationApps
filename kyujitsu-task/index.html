@@ -15,41 +15,41 @@
 :root{color-scheme:dark;--bg:#110913;--sun:#170d1a;--ink:#f4ecf1;--soft:#b9a2b7;--coral:#d42f62;--coral2:#8d3fd1;--panel:#180d1b;--card:#1f1223;--line:#3a2340;--glow:rgba(212,47,98,.2)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg)}
-body{background:var(--bg);color:var(--ink);font:500 14px/1.7 "DotGothic16","Noto Sans JP",system-ui,sans-serif;letter-spacing:.02em;font-synthesis:none;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+body{background:var(--bg);color:var(--ink);font:500 13px/1.7 "DotGothic16","Noto Sans JP",system-ui,sans-serif;letter-spacing:.02em;font-synthesis:none;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 h1,h2,h3{font-family:"DotGothic16","Noto Sans JP",sans-serif;font-weight:500;line-height:1.2;margin:0;letter-spacing:.08em}
 .in{max-width:760px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left,0px))}
 header{background:radial-gradient(120% 90% at 100% 0%,rgba(212,47,98,.32),transparent 60%),radial-gradient(80% 70% at 0% 100%,rgba(141,63,209,.14),transparent 70%),linear-gradient(180deg,#1f0e24,#110913);padding:calc(18px + env(safe-area-inset-top,0px)) 0 22px;border-bottom:1px solid var(--line)}
 .date{font-size:11px;font-weight:400;color:var(--soft);letter-spacing:.12em}
-h1{font-size:clamp(21px,5.4vw,28px);font-weight:600;margin:2px 0 14px;color:#fff;letter-spacing:.14em}
+h1{font-size:clamp(20px,5vw,26px);font-weight:600;margin:2px 0 14px;color:#fff;letter-spacing:.14em}
 .now{background:linear-gradient(180deg,#26122b,#1b0e20);border:1px solid var(--line);border-radius:20px;padding:16px;display:grid;gap:8px;box-shadow:0 0 0 1px rgba(212,47,98,.1),0 18px 40px -20px rgba(212,47,98,.5)}
 .now .lb{font-size:11px;color:#ff97b5;font-weight:500;letter-spacing:.06em}
-.now h2{font-size:16px;color:#fff;font-weight:500}
+.now h2{font-size:15px;color:#fff;font-weight:500}
 .now .rw{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 main section{padding:22px 0 8px}
 main section[hidden]{display:none}
-h2.sec{font-size:16px;font-weight:500;margin-bottom:6px;color:#fff;letter-spacing:.12em}
+h2.sec{font-size:15px;font-weight:500;margin-bottom:6px;color:#fff;letter-spacing:.12em}
 .note{font-size:12px;color:var(--soft);margin:4px 0 12px}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px;display:grid;gap:14px}
 .row{display:grid;gap:6px}
 .row>span{font-size:11px;font-weight:500;color:var(--soft);letter-spacing:.04em}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
-.seg button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 14px;font:500 13px "DotGothic16","Noto Sans JP";min-height:40px;cursor:pointer}
+.seg button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 14px;font:500 12px "DotGothic16","Noto Sans JP";min-height:40px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--coral);color:#fff;border-color:var(--coral);box-shadow:0 0 16px -4px var(--coral)}
 .times{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .meal{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px;align-items:center}
 .meal label{display:flex;gap:6px;align-items:center;font-weight:500;min-height:44px;min-width:4.5em}
 .meal input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--coral)}
-input,select{font:500 14px "DotGothic16","Noto Sans JP";padding:9px 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:46px;color-scheme:dark}
-.btn{border:0;border-radius:14px;min-height:48px;padding:10px 18px;font:600 14px "DotGothic16","Noto Sans JP";letter-spacing:.06em;cursor:pointer;background:#3a2340;color:#fff}
+input,select{font:500 13px "DotGothic16","Noto Sans JP";padding:9px 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:46px;color-scheme:dark}
+.btn{border:0;border-radius:14px;min-height:48px;padding:10px 18px;font:600 13px "DotGothic16","Noto Sans JP";letter-spacing:.06em;cursor:pointer;background:#3a2340;color:#fff}
 .btn.c{background:linear-gradient(90deg,var(--coral),var(--coral2));color:#fff;box-shadow:0 10px 24px -12px var(--coral)}
-.btn.w{width:100%;font-size:15px}
+.btn.w{width:100%;font-size:14px}
 .sm{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;min-width:44px;min-height:44px;font:600 12px "DotGothic16","Noto Sans JP";cursor:pointer;padding:0 10px}
 .sm[aria-pressed=true]{background:var(--coral);border-color:var(--coral);color:#fff}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
-.why{font-size:13px;margin:14px 0 8px;color:var(--soft)}
+.why{font-size:12px;margin:14px 0 8px;color:var(--soft)}
 .tl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .blk{display:grid;grid-template-columns:4.1em minmax(0,1fr);gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 12px;border-left:4px solid var(--k)}
-.blk .tm{font:500 13px "Orbitron","DotGothic16";line-height:1.2;color:#fff;letter-spacing:.04em}
+.blk .tm{font:500 12px "Orbitron","DotGothic16";line-height:1.2;color:#fff;letter-spacing:.04em}
 .blk .tm small{display:block;font:500 10px "Noto Sans JP";color:var(--soft)}
 .blk .tt{font-weight:500;line-height:1.45}
 .blk.on{box-shadow:0 0 0 1px var(--coral),0 0 22px -6px var(--coral)}
