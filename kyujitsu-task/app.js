@@ -17,6 +17,12 @@ const HP=[[3,'元気'],[2,'ふつう'],[1,'だるい']];
 const MD=[['calm','のんびり'],['move','動きたい'],['make','作りたい'],['learn','学びたい'],['new','新しいこと']];
 const RX={learn:/勉強|学|読|本|調べ|講座|資格|英語|単語|ニュース|まとめ|要約|辞書|問題|練習|事例|データベース|展示|資料館|美術館|見学/,new:/初めて|知らない|行ったことのない|乗ったことのない|新し|普段入らない|違う道|増やす|試|未知|旬/};
 function mdsOf(x){const r=new Set([x.v]);for(const k in RX)if(RX[k].test(x.t||''))r.add(k);return r}
+const HOL=new Set(['2026-01-01','2026-01-12','2026-02-11','2026-02-23','2026-03-20','2026-04-29','2026-05-03','2026-05-04','2026-05-05','2026-05-06','2026-07-20','2026-08-11','2026-09-21','2026-09-22','2026-09-23','2026-10-12','2026-11-03','2026-11-23','2027-01-01','2027-01-11','2027-02-11','2027-02-23','2027-03-21','2027-03-22','2027-04-29','2027-05-03','2027-05-04','2027-05-05','2027-07-19','2027-08-11','2027-09-20','2027-09-23','2027-10-11','2027-11-03','2027-11-23','2027-12-31','2026-12-31','2027-01-02','2027-01-03','2026-01-02','2026-01-03']);
+const QM=[['work','平日クエスト'],['off','休日クエスト']];
+function autoMode(){const d=new Date();return d.getDay()===0||d.getDay()===6||HOL.has(today())?'off':'work'}
+function mode(){return st.modeOv&&st.modeOv.d===today()?st.modeOv.m:autoMode()}
+function I(){return mode()==='work'?st.inpW:st.inp}
+const isLearn=x=>mdsOf(x).has('learn');
 const mdArr=inp=>Array.isArray(inp.md)?inp.md:(inp.md?[inp.md]:[]);
 const PL={in:'家',out:'外',rain:'外・雨OK'},EN={1:'軽め',2:'ふつう',3:'しっかり'},MV={calm:'のんびり',move:'動きたい',make:'作りたい',learn:'学びたい',new:'新しいこと'};
 const DIF={1:['かんたん',10],2:['ふつう',25],3:['むずかしい',50]};
@@ -124,9 +130,9 @@ const REL=[
 
 /* ---------- state ---------- */
 let st;
-function fresh(){return{list:SAMPLE.map(x=>({...x})),core:CORE.map(x=>({...x})),inp:{wx:'sun',hp:2,md:['calm'],ts:'09:00',te:'21:00',meals:{b:{on:true,t:'08:30',m:30},l:{on:true,t:'12:00',m:60},d:{on:true,t:'18:30',m:60}}},plan:null,log:[],swaps:[],sug:null,xp:{earned:0,spent:0},stat:{},rewards:[],redeems:[]}}
+function fresh(){return{list:SAMPLE.map(x=>({...x})),core:CORE.map(x=>({...x})),inp:{wx:'sun',hp:2,md:['calm'],ts:'09:00',te:'21:00',meals:{b:{on:true,t:'08:30',m:30},l:{on:true,t:'12:00',m:60},d:{on:true,t:'18:30',m:60}}},inpW:{ts:'19:30',te:'22:30',meals:{b:{on:false,t:'07:00',m:30},l:{on:false,t:'12:00',m:60},d:{on:true,t:'19:00',m:45}}},modeOv:null,plan:null,log:[],swaps:[],sug:null,xp:{earned:0,spent:0},stat:{},rewards:[],redeems:[]}}
 function norm(s){const f=fresh();if(!s||typeof s!=='object')return f;
- const o={...f,...s};o.inp={...f.inp,...(s.inp||{})};o.inp.meals={...f.inp.meals,...((s.inp||{}).meals||{})};o.inp.md=mdArr(o.inp).filter(v=>MV[v]);if(!o.inp.md.length)o.inp.md=['calm'];
+ const o={...f,...s};o.inp={...f.inp,...(s.inp||{})};o.inp.meals={...f.inp.meals,...((s.inp||{}).meals||{})};o.inp.md=mdArr(o.inp).filter(v=>MV[v]);if(!o.inp.md.length)o.inp.md=['calm'];const sw=s.inpW||{};o.inpW={...f.inpW,...sw};o.inpW.meals={...f.inpW.meals,...(sw.meals||{})};
  if(!Array.isArray(o.list))o.list=f.list;if(!Array.isArray(o.core))o.core=f.core;else{CORE.forEach(c=>{if(!o.core.some(x=>x.id===c.id))o.core.push({...c})});const sc=o.core.find(x=>x.id==='study');if(sc&&!sc.dif)sc.dif=3}if(!Array.isArray(o.log))o.log=[];if(!Array.isArray(o.swaps))o.swaps=[];if(!o.xp||typeof o.xp!=='object')o.xp={earned:0,spent:0};if(!o.stat||typeof o.stat!=='object')o.stat={};if(!Array.isArray(o.rewards))o.rewards=[];if(!Array.isArray(o.redeems))o.redeems=[];
  o.log=o.log.filter(l=>l.d&&daysAgo(l.d)<=30);o.swaps=o.swaps.filter(w=>w.d&&daysAgo(w.d)<=30);return o}
 function load(){try{return norm(JSON.parse(localStorage.getItem(K)))}catch(e){return fresh()}}
@@ -186,7 +192,7 @@ function build(inp){
  const free=(s,e)=>s>=S&&e<=E&&!fixed.some(f=>s<f.e&&f.s<e);
  /* 1) 枠（勉強・成長）を先に、目安の時刻に近い空きへ置く */
  const order=['study','run','gym','read'];
- const cores=st.core.filter(c=>c.on).sort((a,b)=>(order.indexOf(a.id)+1||9)-(order.indexOf(b.id)+1||9)).map(c=>({...c,t:c.id==='study'?studyFor(today()):c.t,c:c.id==='study'?'study':'core'}));
+ const W=inp.q==='work';const cores=st.core.filter(c=>c.on&&(!W||c.id==='study'||c.id==='read')).sort((a,b)=>(order.indexOf(a.id)+1||9)-(order.indexOf(b.id)+1||9)).map(c=>({...c,t:c.id==='study'?studyFor(today()):c.t,c:c.id==='study'?'study':'core'}));
  const miss=[];
  cores.forEach(c=>{
   const pref=Math.min(Math.max(toM(c.at)??S,S),E-c.m);let placed=false;
@@ -195,7 +201,7 @@ function build(inp){
  });
  fixed.sort((a,b)=>a.s-b.s);
  /* 2) 残りの空きをやりたいことリストだけで埋める。90分続いたら15分休憩 */
- const P=pool(),used=new Set(),out=[];let short=false;
+ const P=W?pool().filter(isLearn):pool(),used=new Set(),out=[];let short=false;
  const segs=[];let cur=S;fixed.forEach(f=>{if(f.s>cur)segs.push([cur,f.s]);segs.push(f);cur=Math.max(cur,f.e)});if(cur<E)segs.push([cur,E]);
  let since=0;
  segs.forEach(g=>{
@@ -219,7 +225,7 @@ function swap(j){
  const p=st.plan,b=p.b[j],len=b.e-b.s;
  st.swaps.push({t:b.t,d:today()});
  const usedT=new Set(p.b.filter(x=>x.k==='act').map(x=>x.t));
- const c=pool().filter(x=>!usedT.has(x.t)&&x.m<=len&&ok(x,p.inp,b.s)).map(x=>({x,sc:score(x,p.inp)})).sort((a,c2)=>c2.sc-a.sc).map(o=>o.x)[0];
+ const c=(p.inp.q==='work'?pool().filter(isLearn):pool()).filter(x=>!usedT.has(x.t)&&x.m<=len&&ok(x,p.inp,b.s)).map(x=>({x,sc:score(x,p.inp)})).sort((a,c2)=>c2.sc-a.sc).map(o=>o.x)[0];
  if(!c){st.swaps.pop();toast('この時間に入る別の案がありません');return}
  const nb={s:b.s,e:b.s+c.m,t:c.t,k:'act',c:c.c,m:c.m,dif:difOf(c)};
  const rep=[nb];if(len>c.m)rep.push({s:nb.e,e:b.e,k:'gap',t:''});
@@ -251,9 +257,9 @@ function move(j,dir){
 /* ---------- render ---------- */
 let tt;function toast(m){const el=$('toast');el.textContent=m;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,3200)}
 function seg(id,arr,key){const cur=st.inp[key];$(id).innerHTML=arr.map(([v,l])=>'<button type="button" data-v="'+v+'" aria-pressed="'+(Array.isArray(cur)?cur.includes(v):String(cur)===String(v))+'">'+l+'</button>').join('');}
-function mealsUI(){const L={b:'朝',l:'昼',d:'夕'};$('meals').innerHTML=Object.keys(L).map(k=>{const m=st.inp.meals[k];return '<div class="meal"><label><input type="checkbox" id="mo-'+k+'" '+(m.on?'checked':'')+'>'+L[k]+'</label><input type="time" id="mt-'+k+'" value="'+esc(m.t)+'" aria-label="'+L[k]+'ごはんの時刻"><select id="mm-'+k+'" aria-label="'+L[k]+'ごはんの長さ">'+[15,30,45,60,90].map(x=>'<option value="'+x+'"'+(+m.m===x?' selected':'')+'>'+x+'分</option>').join('')+'</select></div>'}).join('')}
-function inputs(){seg('wx',WX,'wx');seg('hp',HP,'hp');seg('md',MD,'md');$('ts').value=st.inp.ts;$('te').value=st.inp.te;mealsUI()}
-const why=inp=>{const w=WX.find(x=>x[0]===inp.wx)[1],h=HP.find(x=>x[0]==inp.hp)[1],m=MD.filter(x=>mdArr(inp).includes(x[0])).map(x=>x[1]).join('と')||'気分なし';return w+'・'+h+'・'+m+'で組みました。'};
+function mealsUI(){const L={b:'朝',l:'昼',d:'夕'};$('meals').innerHTML=Object.keys(L).map(k=>{const m=I().meals[k];return '<div class="meal"><label><input type="checkbox" id="mo-'+k+'" '+(m.on?'checked':'')+'>'+L[k]+'</label><input type="time" id="mt-'+k+'" value="'+esc(m.t)+'" aria-label="'+L[k]+'ごはんの時刻"><select id="mm-'+k+'" aria-label="'+L[k]+'ごはんの長さ">'+[15,30,45,60,90].map(x=>'<option value="'+x+'"'+(+m.m===x?' selected':'')+'>'+x+'分</option>').join('')+'</select></div>'}).join('')}
+function inputs(){const q=mode();$('qm').innerHTML=QM.map(([v,l])=>'<button type="button" data-q="'+v+'" aria-pressed="'+(q===v)+'">'+l+'</button>').join('');$('qmn').textContent=q==='work'?'学びの項目だけで組みます（勉強・読書とリストの学びの項目）。休みの日は「休日クエスト」に切り替えてください。':'やりたいことリスト全体から1日を組みます。'+(autoMode()==='work'?'今日は平日ですが、休日クエストにしています。':'');$('mdr').hidden=q==='work';seg('wx',WX,'wx');seg('hp',HP,'hp');seg('md',MD,'md');$('ts').value=I().ts;$('te').value=I().te;mealsUI()}
+const why=inp=>{if(inp.q==='work')return '平日クエスト：学びの項目だけで組みました。';const w=WX.find(x=>x[0]===inp.wx)[1],h=HP.find(x=>x[0]==inp.hp)[1],m=MD.filter(x=>mdArr(inp).includes(x[0])).map(x=>x[1]).join('と')||'気分なし';return w+'・'+h+'・'+m+'で組みました。'};
 const tag=c=>CT[c]?'<span class="tag '+CT[c][0]+'">'+CT[c][1]+'</span>':'';
 function curBlock(){const p=st.plan;if(!p||p.d!==today())return null;const n=nowM();return p.b.find(b=>b.s<=n&&n<b.e)||null}
 function drawNow(){
@@ -268,7 +274,7 @@ function drawPlan(){
  const el=$('plan'),p=st.plan;
  if(!p){el.innerHTML='<div class="empty" style="margin-top:14px">「予定を組む」を押すと、ここに今日の予定が並びます。</div>';return}
  const n=nowM(),isT=p.d===today();
- el.innerHTML='<p class="why">'+(isT?'':'（'+esc(p.d)+'の予定）')+esc(why(p.inp))+(p.short?' やりたいことリストの予定が足りないので、同じ予定を2回入れたり延ばしたりしています。今日の提案からリストに足してください。':'')+(p.miss&&p.miss.length?' 「'+esc(p.miss.join('」「'))+'」は今日の条件では入れていません。':'')+'</p><ol class="tl">'+p.b.map((b,j)=>{
+ el.innerHTML='<p class="why">'+(isT?'':'（'+esc(p.d)+'の予定）')+esc(why(p.inp))+(p.short&&p.inp.q==='work'?' 学びの項目が足りないので、同じ項目を2回入れたり延ばしたりしています。今日の提案から学びの項目をリストに足してください。':'')+(p.short&&p.inp.q!=='work'?' やりたいことリストの予定が足りないので、同じ予定を2回入れたり延ばしたりしています。今日の提案からリストに足してください。':'')+(p.miss&&p.miss.length?' 「'+esc(p.miss.join('」「'))+'」は今日の条件では入れていません。':'')+'</p><ol class="tl">'+p.b.map((b,j)=>{
   const on=isT&&b.s<=n&&n<b.e;
   return '<li class="blk k-'+b.k+(on?' on':'')+(b.done?' dn':'')+'"><div class="tm">'+hm(b.s)+'<small>〜'+hm(b.e)+'</small></div><div class="tt">'+tag(b.c)+esc(b.t)+(b.k==='act'?'<br><button class="dfl" data-pd="'+j+'"'+(b.done?' disabled':'')+' aria-label="難易度を変える">'+DIF[b.dif||difOf(b)][0]+'・'+DIF[b.dif||difOf(b)][1]+'経験値 ▾</button>':'')+'</div>'+(b.k==='act'?'<div class="acts"><button class="sm" data-mv="'+j+'" data-d="-1" aria-label="上へ">▲</button><button class="sm" data-mv="'+j+'" data-d="1" aria-label="下へ">▼</button><button class="sm" data-sw="'+j+'">替える</button><button class="sm" data-dn="'+j+'" aria-pressed="'+!!b.done+'">やった</button></div>':'')+'</li>'}).join('')+'</ol><button class="sm" id="rb" style="margin-top:10px;padding:0 16px">全部組み直す</button>';
 }
@@ -323,8 +329,9 @@ function route(){const v=(location.hash||'#plan').slice(1);const ok=['plan','ide
 function onSeg(id,key){$(id).addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const v=b.dataset.v;if(key==='md'){const a=mdArr(st.inp).slice(),i=a.indexOf(v);if(i>=0){if(a.length>1)a.splice(i,1);else{toast('気分は1つ以上選んでください');return}}else a.push(v);st.inp.md=a}else st.inp[key]=key==='hp'?+v:v;save();inputs()})}
 onSeg('wx','wx');onSeg('hp','hp');onSeg('md','md');
 ['ts','te'].forEach(id=>$(id).addEventListener('change',()=>{st.inp[id]=$(id).value;save()}));
-$('meals').addEventListener('change',e=>{const id=e.target.id;const k=id.slice(3),m=st.inp.meals[k];if(!m)return;if(id.startsWith('mo-'))m.on=e.target.checked;if(id.startsWith('mt-'))m.t=e.target.value;if(id.startsWith('mm-'))m.m=+e.target.value;save()});
-$('mk').addEventListener('click',()=>{st.inp.ts=$('ts').value;st.inp.te=$('te').value;const p=build(st.inp);if(!p){toast('活動時間は1時間以上にしてください');return}st.plan=p;save();all();$('plan').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
+$('meals').addEventListener('change',e=>{const id=e.target.id;const k=id.slice(3),m=I().meals[k];if(!m)return;if(id.startsWith('mo-'))m.on=e.target.checked;if(id.startsWith('mt-'))m.t=e.target.value;if(id.startsWith('mm-'))m.m=+e.target.value;save()});
+$('qm').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;st.modeOv=b.dataset.q===autoMode()?null:{d:today(),m:b.dataset.q};save();inputs()});
+$('mk').addEventListener('click',()=>{I().ts=$('ts').value;I().te=$('te').value;const p=build({...st.inp,ts:I().ts,te:I().te,meals:I().meals,q:mode()});if(!p){toast('活動時間は1時間以上にしてください');return}st.plan=p;save();all();$('plan').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
 function blockActs(e){
  const sw=e.target.closest('[data-sw]'),dn=e.target.closest('[data-dn]'),mv=e.target.closest('[data-mv]');
  if(mv){if(move(+mv.dataset.mv,+mv.dataset.d)){save();all()}return}
