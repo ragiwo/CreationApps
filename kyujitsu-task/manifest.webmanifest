@@ -1,6 +1,6 @@
 {
-  "name": "休日タスク",
-  "short_name": "休日タスク",
+  "name": "LEVEL UP QUEST",
+  "short_name": "LV UP QUEST",
   "description": "天気・体調・気分から休日1日の予定を組むアプリ",
   "start_url": "./",
   "scope": "./",
