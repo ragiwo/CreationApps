@@ -119,7 +119,7 @@ nav a[aria-current=page]{color:#fff;background:linear-gradient(180deg,rgba(212,4
   <div class="box">
    <div class="row"><span>天気</span><div class="seg" id="wx"></div></div>
    <div class="row"><span>体調</span><div class="seg" id="hp"></div></div>
-   <div class="row"><span>気分</span><div class="seg" id="md"></div></div>
+   <div class="row"><span>気分（いくつでも選べます）</span><div class="seg" id="md"></div></div>
    <div class="row"><span>活動時間</span><div class="times"><input type="time" id="ts" aria-label="開始"> から <input type="time" id="te" aria-label="終了"> まで</div></div>
    <div class="row"><span>食事</span><div id="meals" style="display:grid;gap:6px"></div></div>
    <button class="btn c w" id="mk" type="button">予定を組む</button>
@@ -144,7 +144,7 @@ nav a[aria-current=page]{color:#fff;background:linear-gradient(180deg,rgba(212,4
    <select id="np" aria-label="場所"><option value="in">家で</option><option value="out">外で（晴れの日）</option><option value="rain">外で（雨でも行ける）</option></select>
    <select id="ne" aria-label="体力"><option value="1">体力 軽め</option><option value="2" selected>体力 ふつう</option><option value="3">体力 しっかり</option></select>
    <select id="nd" aria-label="難易度"><option value="1">かんたん</option><option value="2" selected>ふつう</option><option value="3">むずかしい</option></select>
-   <select id="nv" aria-label="気分"><option value="calm">のんびり</option><option value="move">動きたい</option><option value="make">作りたい</option></select>
+   <select id="nv" aria-label="気分"><option value="calm">のんびり</option><option value="move">動きたい</option><option value="make">作りたい</option><option value="learn">学びたい</option><option value="new">新しいこと</option></select>
    <button class="btn" type="submit">足す</button>
   </form>
  </section>

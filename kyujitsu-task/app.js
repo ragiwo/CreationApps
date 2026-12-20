@@ -14,8 +14,11 @@ function rng(seed){let h=1779033703;for(const c of seed)h=Math.imul(h^c.charCode
 
 const WX=[['sun','晴れ'],['cloud','くもり'],['rain','雨'],['snow','雪']];
 const HP=[[3,'元気'],[2,'ふつう'],[1,'だるい']];
-const MD=[['calm','のんびり'],['move','動きたい'],['make','作りたい']];
-const PL={in:'家',out:'外',rain:'外・雨OK'},EN={1:'軽め',2:'ふつう',3:'しっかり'},MV={calm:'のんびり',move:'動きたい',make:'作りたい'};
+const MD=[['calm','のんびり'],['move','動きたい'],['make','作りたい'],['learn','学びたい'],['new','新しいこと']];
+const RX={learn:/勉強|学|読|本|調べ|講座|資格|英語|単語|ニュース|まとめ|要約|辞書|問題|練習|事例|データベース|展示|資料館|美術館|見学/,new:/初めて|知らない|行ったことのない|乗ったことのない|新し|普段入らない|違う道|増やす|試|未知|旬/};
+function mdsOf(x){const r=new Set([x.v]);for(const k in RX)if(RX[k].test(x.t||''))r.add(k);return r}
+const mdArr=inp=>Array.isArray(inp.md)?inp.md:(inp.md?[inp.md]:[]);
+const PL={in:'家',out:'外',rain:'外・雨OK'},EN={1:'軽め',2:'ふつう',3:'しっかり'},MV={calm:'のんびり',move:'動きたい',make:'作りたい',learn:'学びたい',new:'新しいこと'};
 const DIF={1:['かんたん',10],2:['ふつう',25],3:['むずかしい',50]};
 const difOf=x=>x&&[1,2,3].includes(+x.dif)?+x.dif:Math.min(3,Math.max(1,(+(x&&x.e)||2)+((x&&x.m)>=120?1:0)));
 const statKey=b=>b.c==='study'?b.t.replace(/^(勉強（.*?）)：[\s\S]*$/,'$1'):b.t;
@@ -121,9 +124,9 @@ const REL=[
 
 /* ---------- state ---------- */
 let st;
-function fresh(){return{list:SAMPLE.map(x=>({...x})),core:CORE.map(x=>({...x})),inp:{wx:'sun',hp:2,md:'calm',ts:'09:00',te:'21:00',meals:{b:{on:true,t:'08:30',m:30},l:{on:true,t:'12:00',m:60},d:{on:true,t:'18:30',m:60}}},plan:null,log:[],swaps:[],sug:null,xp:{earned:0,spent:0},stat:{},rewards:[],redeems:[]}}
+function fresh(){return{list:SAMPLE.map(x=>({...x})),core:CORE.map(x=>({...x})),inp:{wx:'sun',hp:2,md:['calm'],ts:'09:00',te:'21:00',meals:{b:{on:true,t:'08:30',m:30},l:{on:true,t:'12:00',m:60},d:{on:true,t:'18:30',m:60}}},plan:null,log:[],swaps:[],sug:null,xp:{earned:0,spent:0},stat:{},rewards:[],redeems:[]}}
 function norm(s){const f=fresh();if(!s||typeof s!=='object')return f;
- const o={...f,...s};o.inp={...f.inp,...(s.inp||{})};o.inp.meals={...f.inp.meals,...((s.inp||{}).meals||{})};
+ const o={...f,...s};o.inp={...f.inp,...(s.inp||{})};o.inp.meals={...f.inp.meals,...((s.inp||{}).meals||{})};o.inp.md=mdArr(o.inp).filter(v=>MV[v]);if(!o.inp.md.length)o.inp.md=['calm'];
  if(!Array.isArray(o.list))o.list=f.list;if(!Array.isArray(o.core))o.core=f.core;else{CORE.forEach(c=>{if(!o.core.some(x=>x.id===c.id))o.core.push({...c})});const sc=o.core.find(x=>x.id==='study');if(sc&&!sc.dif)sc.dif=3}if(!Array.isArray(o.log))o.log=[];if(!Array.isArray(o.swaps))o.swaps=[];if(!o.xp||typeof o.xp!=='object')o.xp={earned:0,spent:0};if(!o.stat||typeof o.stat!=='object')o.stat={};if(!Array.isArray(o.rewards))o.rewards=[];if(!Array.isArray(o.redeems))o.redeems=[];
  o.log=o.log.filter(l=>l.d&&daysAgo(l.d)<=30);o.swaps=o.swaps.filter(w=>w.d&&daysAgo(w.d)<=30);return o}
 function load(){try{return norm(JSON.parse(localStorage.getItem(K)))}catch(e){return fresh()}}
@@ -155,7 +158,7 @@ function ok(x,inp,start){
  if(/昼寝/.test(x.t)&&(start<12*60||start>=17*60))return false;
  return !hidden(x.t);
 }
-function score(x,inp){let s=Math.random();if(x.v===inp.md)s+=3;if(inp.hp===1&&x.e===1)s+=1;if(inp.wx==='sun'&&x.p!=='in'&&inp.hp>1)s+=.8;return s}
+function score(x,inp){let s=Math.random();const md=mdArr(inp),ms=mdsOf(x),hit=md.filter(v=>ms.has(v)).length;if(hit)s+=3+(hit-1)*1.2;if(md.includes('new')&&!(st.stat&&st.stat[x.t]))s+=1.2;if(inp.hp===1&&x.e===1)s+=1;if(inp.wx==='sun'&&x.p!=='in'&&inp.hp>1)s+=.8;return s}
 const THEMES=[/銭湯|サウナ|温泉/,/日本酒|酒/,/カフェ|コーヒー/,/散歩|歩/,/note|日記|手紙|書く/,/料理|レシピ|つまみ/,/映画|音楽/];
 function clash(t,usedT){return THEMES.some(re=>re.test(t)&&usedT.some(u=>re.test(u)))}
 function pool(){return st.list.map(x=>({...x,c:'list'}))}
@@ -247,10 +250,10 @@ function move(j,dir){
 }
 /* ---------- render ---------- */
 let tt;function toast(m){const el=$('toast');el.textContent=m;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,3200)}
-function seg(id,arr,key){$(id).innerHTML=arr.map(([v,l])=>'<button type="button" data-v="'+v+'" aria-pressed="'+(String(st.inp[key])===String(v))+'">'+l+'</button>').join('');}
+function seg(id,arr,key){const cur=st.inp[key];$(id).innerHTML=arr.map(([v,l])=>'<button type="button" data-v="'+v+'" aria-pressed="'+(Array.isArray(cur)?cur.includes(v):String(cur)===String(v))+'">'+l+'</button>').join('');}
 function mealsUI(){const L={b:'朝',l:'昼',d:'夕'};$('meals').innerHTML=Object.keys(L).map(k=>{const m=st.inp.meals[k];return '<div class="meal"><label><input type="checkbox" id="mo-'+k+'" '+(m.on?'checked':'')+'>'+L[k]+'</label><input type="time" id="mt-'+k+'" value="'+esc(m.t)+'" aria-label="'+L[k]+'ごはんの時刻"><select id="mm-'+k+'" aria-label="'+L[k]+'ごはんの長さ">'+[15,30,45,60,90].map(x=>'<option value="'+x+'"'+(+m.m===x?' selected':'')+'>'+x+'分</option>').join('')+'</select></div>'}).join('')}
 function inputs(){seg('wx',WX,'wx');seg('hp',HP,'hp');seg('md',MD,'md');$('ts').value=st.inp.ts;$('te').value=st.inp.te;mealsUI()}
-const why=inp=>{const w=WX.find(x=>x[0]===inp.wx)[1],h=HP.find(x=>x[0]==inp.hp)[1],m=MD.find(x=>x[0]===inp.md)[1];return w+'・'+h+'・'+m+'で組みました。'};
+const why=inp=>{const w=WX.find(x=>x[0]===inp.wx)[1],h=HP.find(x=>x[0]==inp.hp)[1],m=MD.filter(x=>mdArr(inp).includes(x[0])).map(x=>x[1]).join('と')||'気分なし';return w+'・'+h+'・'+m+'で組みました。'};
 const tag=c=>CT[c]?'<span class="tag '+CT[c][0]+'">'+CT[c][1]+'</span>':'';
 function curBlock(){const p=st.plan;if(!p||p.d!==today())return null;const n=nowM();return p.b.find(b=>b.s<=n&&n<b.e)||null}
 function drawNow(){
@@ -280,7 +283,7 @@ function drawList(){
  const MS=[[15,'15分'],[30,'30分'],[45,'45分'],[60,'1時間'],[90,'1時間半'],[120,'2時間'],[180,'3時間'],[240,'半日']];
  const ed=(x,full)=>'<li class="ed"><div class="eg">'+(full?'<label class="ew">やること<input id="e-t" maxlength="40" value="'+esc(x.t)+'"></label>':'')+
   '<label>時間<select id="e-m">'+opt(MS,x.m)+'</select></label>'+
-  (full?'<label>場所<select id="e-p">'+opt([['in','家で'],['out','外で（晴れの日）'],['rain','外で（雨でも行ける）']],x.p)+'</select></label><label>体力<select id="e-e">'+opt([[1,'軽め'],[2,'ふつう'],[3,'しっかり']],x.e)+'</select></label><label>気分<select id="e-v">'+opt([['calm','のんびり'],['move','動きたい'],['make','作りたい']],x.v)+'</select></label>':'')+
+  (full?'<label>場所<select id="e-p">'+opt([['in','家で'],['out','外で（晴れの日）'],['rain','外で（雨でも行ける）']],x.p)+'</select></label><label>体力<select id="e-e">'+opt([[1,'軽め'],[2,'ふつう'],[3,'しっかり']],x.e)+'</select></label><label>気分<select id="e-v">'+opt(MD,x.v)+'</select></label>':'')+
   '<label>難易度<select id="e-d">'+opt([[1,'かんたん'],[2,'ふつう'],[3,'むずかしい']],difOf(x))+'</select></label></div>'+
   '<div class="ea"><button class="sm sv" data-es="1">保存</button><button class="sm" data-ec="1">やめる</button>'+(full?'<button class="sm del" data-ex="1">消す</button>':'')+'</div></li>';
  const coreName=c=>c.id==='study'?'勉強（今日は'+esc(studyFor(today()).replace(/^勉強（(.*?)）：[\s\S]*$/,'$1'))+'）':esc(c.t);
@@ -317,7 +320,7 @@ function all(){drawNow();drawPlan();drawIdeas();drawList();drawLog()}
 function route(){const v=(location.hash||'#plan').slice(1);const ok=['plan','ideas','list','log'].includes(v)?v:'plan';['plan','ideas','list','log'].forEach(x=>{$('v-'+x).hidden=x!==ok});document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===ok?'page':'false'))}
 
 /* ---------- events ---------- */
-function onSeg(id,key){$(id).addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;st.inp[key]=key==='hp'?+b.dataset.v:b.dataset.v;save();inputs()})}
+function onSeg(id,key){$(id).addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const v=b.dataset.v;if(key==='md'){const a=mdArr(st.inp).slice(),i=a.indexOf(v);if(i>=0){if(a.length>1)a.splice(i,1);else{toast('気分は1つ以上選んでください');return}}else a.push(v);st.inp.md=a}else st.inp[key]=key==='hp'?+v:v;save();inputs()})}
 onSeg('wx','wx');onSeg('hp','hp');onSeg('md','md');
 ['ts','te'].forEach(id=>$(id).addEventListener('change',()=>{st.inp[id]=$(id).value;save()}));
 $('meals').addEventListener('change',e=>{const id=e.target.id;const k=id.slice(3),m=st.inp.meals[k];if(!m)return;if(id.startsWith('mo-'))m.on=e.target.checked;if(id.startsWith('mt-'))m.t=e.target.value;if(id.startsWith('mm-'))m.m=+e.target.value;save()});
