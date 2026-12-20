@@ -18,6 +18,7 @@ const MD=[['calm','のんびり'],['move','動きたい'],['make','作りたい'
 const RX={learn:/勉強|学|読|本|調べ|講座|資格|英語|単語|ニュース|まとめ|要約|辞書|問題|練習|事例|データベース|展示|資料館|美術館|見学/,new:/初めて|知らない|行ったことのない|乗ったことのない|新し|普段入らない|違う道|増やす|試|未知|旬/};
 function mdsOf(x){const r=new Set([x.v]);for(const k in RX)if(RX[k].test(x.t||''))r.add(k);return r}
 const HOL=new Set(['2026-01-01','2026-01-12','2026-02-11','2026-02-23','2026-03-20','2026-04-29','2026-05-03','2026-05-04','2026-05-05','2026-05-06','2026-07-20','2026-08-11','2026-09-21','2026-09-22','2026-09-23','2026-10-12','2026-11-03','2026-11-23','2027-01-01','2027-01-11','2027-02-11','2027-02-23','2027-03-21','2027-03-22','2027-04-29','2027-05-03','2027-05-04','2027-05-05','2027-07-19','2027-08-11','2027-09-20','2027-09-23','2027-10-11','2027-11-03','2027-11-23','2027-12-31','2026-12-31','2027-01-02','2027-01-03','2026-01-02','2026-01-03']);
+const VER=24;
 const WK=['21:00','22:00'];
 function workInp(){return{...st.inp,wx:'cloud',hp:3,md:['learn'],ts:WK[0],te:WK[1],meals:{b:{on:false},l:{on:false},d:{on:false}},q:'work'}}
 function ensureWork(){if(mode()!=='work')return false;const p=st.plan;if(p&&p.d===today()&&p.inp&&p.inp.q==='work'&&p.inp.ts===WK[0]&&p.inp.te===WK[1])return false;const n=build(workInp());if(!n)return false;st.plan=n;save();return true}
@@ -266,7 +267,7 @@ const why=inp=>{if(inp.q==='work')return 'Business days QUEST：21時から22時
 const tag=c=>CT[c]?'<span class="tag '+CT[c][0]+'">'+CT[c][1]+'</span>':'';
 function curBlock(){const p=st.plan;if(!p||p.d!==today())return null;const n=nowM();return p.b.find(b=>b.s<=n&&n<b.e)||null}
 function drawNow(){
- const d=new Date();$('dt').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日（'+'日月火水木金土'[d.getDay()]+'）';
+ const d=new Date();$('dt').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日（'+'日月火水木金土'[d.getDay()]+'）　ver.'+VER;
  const p=st.plan,cb=curBlock();
  if(!p||p.d!==today()){$('now').innerHTML='<div class="lb">今日の予定はまだありません</div><h2>天気と気分を選んで、1日を組みましょう</h2><div class="rw"><a class="btn c" href="#plan" style="text-decoration:none;display:inline-grid;place-items:center">予定を組む</a></div>';return}
  if(!cb){const nx=p.b.find(b=>b.s>nowM());$('now').innerHTML=nx?'<div class="lb">次の予定 '+hm(nx.s)+'から</div><h2>'+tag(nx.c)+esc(nx.t)+'</h2>':'<div class="lb">今日の予定はおしまいです</div><h2>おつかれさまでした</h2>';return}
