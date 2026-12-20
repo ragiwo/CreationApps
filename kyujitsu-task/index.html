@@ -82,6 +82,19 @@ form{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .lb2{height:12px;border-radius:99px;background:var(--panel);overflow:hidden}.lb2 i{display:block;height:100%;background:var(--coral)}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line)}th{font-size:12px;color:var(--soft)}
 .sm[disabled]{opacity:.45;cursor:default}
+.rw2{gap:8px}
+.rowb{flex:1;display:grid;gap:2px;text-align:start;background:none;border:0;color:var(--ink);font:inherit;padding:6px 0;min-height:48px;cursor:pointer}
+.rowb .t{font-weight:500;line-height:1.4}
+.rowb .m{text-align:start}
+.cb{width:22px;height:22px;min-height:0;accent-color:var(--coral);flex:none}
+.ed{display:block!important;background:var(--panel);border-radius:16px;padding:12px!important;margin:6px 0;border-bottom:0!important}
+.eg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.eg label{display:grid;gap:4px;font-size:13px;font-weight:700}
+.eg .ew{grid-column:1/-1}
+.eg input,.eg select{width:100%}
+.ea{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.ea .sv{background:var(--coral);color:#fff}
+.ea .del{margin-left:auto;color:#c0392b}
 .hid{font-size:12px;font-weight:700;color:var(--coral)}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--ink);padding:6px max(8px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;z-index:5}
 nav a{color:var(--bg);text-decoration:none;text-align:center;font:700 13px "Noto Sans JP";border-radius:14px;padding:10px 4px;min-height:48px;display:grid;place-items:center}
@@ -120,10 +133,10 @@ nav a[aria-current=page]{background:var(--sun);color:var(--ink)}
  </section>
  <section id="v-list" hidden>
   <h2 class="sec">成長</h2>
-  <p class="note">オンにしたものは、毎日の予定に先に入れます。難易度は自分で選べます。雨の日のランニングと、だるい日の体を使うものは外します。</p>
+  <p class="note">オンにしたものは、毎日の予定に先に入れます。行を押すと、時間や難易度を直せます。雨の日のランニングと、だるい日の体を使うものは外します。</p>
   <ul class="list" id="core" style="margin-bottom:26px"></ul>
   <h2 class="sec">やりたいことリスト</h2>
-  <p class="note">予定はこのリスト（と成長）から組みます。最初は例を入れてあります。</p>
+  <p class="note">予定はこのリスト（と成長）から組みます。行を押すと、文章や時間、難易度を直せます。最初は例を入れてあります。</p>
   <ul class="list" id="list"></ul>
   <form id="add">
    <input id="nt" placeholder="例：近所のパン屋まで歩く" aria-label="やりたいこと" maxlength="40">

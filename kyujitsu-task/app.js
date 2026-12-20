@@ -276,9 +276,20 @@ function drawIdeas(){
  $('ideas').innerHTML=items.map((x,i)=>'<li><span class="t">'+tag(x.c)+esc(x.t)+'</span><span class="m">'+dl(x.m)+'・'+PL[x.p]+'</span>'+(have.has(x.t)?'<span class="m">リスト済み</span>':'<button class="sm" data-ad="'+i+'">リストへ</button>')+'</li>').join('')||'<li><span class="t">今日の提案はありません</span></li>';
 }
 function drawList(){
- $('core').innerHTML=st.core.map((c,i)=>'<li><label style="display:flex;gap:10px;align-items:center;flex:1;min-height:44px"><input type="checkbox" data-co="'+i+'" '+(c.on?'checked':'')+' style="width:22px;height:22px;min-height:0;accent-color:var(--coral)"><span class="t">'+(c.id==='study'?'勉強（今日は'+esc(studyFor(today()).replace(/^勉強（(.*?)）：[\s\S]*$/,'$1'))+'）<br><span class="m">'+esc(studyFor(today()).replace(/^勉強（.*?）：/,''))+'</span>':esc(c.t))+'</span></label><select class="dsel" data-cd="'+i+'" aria-label="難易度">'+[1,2,3].map(v=>'<option value="'+v+'"'+(difOf(c)===v?' selected':'')+'>'+DIF[v][0]+'</option>').join('')+'</select><select data-cm="'+i+'" aria-label="'+esc(c.t)+'の時間">'+[15,30,45,60,90].map(x=>'<option value="'+x+'"'+(c.m===x?' selected':'')+'>'+x+'分</option>').join('')+'</select></li>').join('');
- $('list').innerHTML=st.list.map((x,i)=>'<li><span class="t">'+esc(x.t)+(hidden(x.t)?' <span class="hid">しばらく出しません</span>':'')+'</span><span class="m">'+dl(x.m)+'・'+PL[x.p]+'<br>体力'+EN[x.e]+'・'+MV[x.v]+'</span><select class="dsel" data-ld="'+i+'" aria-label="難易度">'+[1,2,3].map(v=>'<option value="'+v+'"'+(difOf(x)===v?' selected':'')+'>'+DIF[v][0]+'</option>').join('')+'</select><button class="x" data-del="'+i+'" aria-label="消す">×</button></li>').join('')||'<li><span class="t">まだありません</span></li>';
+ const opt=(arr,cur)=>arr.map(([v,l])=>'<option value="'+v+'"'+(String(cur)===String(v)?' selected':'')+'>'+l+'</option>').join('');
+ const MS=[[15,'15分'],[30,'30分'],[45,'45分'],[60,'1時間'],[90,'1時間半'],[120,'2時間'],[180,'3時間'],[240,'半日']];
+ const ed=(x,full)=>'<li class="ed"><div class="eg">'+(full?'<label class="ew">やること<input id="e-t" maxlength="40" value="'+esc(x.t)+'"></label>':'')+
+  '<label>時間<select id="e-m">'+opt(MS,x.m)+'</select></label>'+
+  (full?'<label>場所<select id="e-p">'+opt([['in','家で'],['out','外で（晴れの日）'],['rain','外で（雨でも行ける）']],x.p)+'</select></label><label>体力<select id="e-e">'+opt([[1,'軽め'],[2,'ふつう'],[3,'しっかり']],x.e)+'</select></label><label>気分<select id="e-v">'+opt([['calm','のんびり'],['move','動きたい'],['make','作りたい']],x.v)+'</select></label>':'')+
+  '<label>難易度<select id="e-d">'+opt([[1,'かんたん'],[2,'ふつう'],[3,'むずかしい']],difOf(x))+'</select></label></div>'+
+  '<div class="ea"><button class="sm sv" data-es="1">保存</button><button class="sm" data-ec="1">やめる</button>'+(full?'<button class="sm del" data-ex="1">消す</button>':'')+'</div></li>';
+ const coreName=c=>c.id==='study'?'勉強（今日は'+esc(studyFor(today()).replace(/^勉強（(.*?)）：[\s\S]*$/,'$1'))+'）':esc(c.t);
+ $('core').innerHTML=st.core.map((c,i)=>uiEdit.k==='core'&&uiEdit.i===i?ed(c,false):
+  '<li class="rw2"><input type="checkbox" data-co="'+i+'" '+(c.on?'checked':'')+' aria-label="'+esc(c.t)+'を入れる" class="cb"><button class="rowb" data-ce="'+i+'"><span class="t">'+coreName(c)+'</span><span class="m">'+dl(c.m)+'・'+DIF[difOf(c)][0]+(c.id==='study'?'・'+esc(studyFor(today()).replace(/^勉強（.*?）：/,'')):'')+'</span></button></li>').join('');
+ $('list').innerHTML=st.list.map((x,i)=>uiEdit.k==='list'&&uiEdit.i===i?ed(x,true):
+  '<li class="rw2"><button class="rowb" data-le="'+i+'"><span class="t">'+esc(x.t)+(hidden(x.t)?' <span class="hid">しばらく出しません</span>':'')+'</span><span class="m">'+dl(x.m)+'・'+PL[x.p]+'・'+DIF[difOf(x)][0]+'</span></button></li>').join('')||'<li><span class="t">まだありません</span></li>';
 }
+const uiEdit={k:null,i:-1};
 function drawXP(){
  const e=st.xp.earned,lv=lvOf(e),av=e-st.xp.spent,pct=Math.round(lv.into/lv.need*100);
  $('xph').innerHTML='<b>レベル'+lv.L+'</b><span class="xb"><i style="width:'+pct+'%"></i></span><span>次まで '+(lv.need-lv.into)+'</span>';
@@ -331,9 +342,21 @@ function blockActs(e){
 $('plan').addEventListener('click',blockActs);$('now').addEventListener('click',blockActs);
 $('ideas').addEventListener('click',e=>{const b=e.target.closest('[data-ad]');if(!b)return;const x=st.sug.items[+b.dataset.ad];st.list.push({t:x.t,m:x.m,p:x.p,e:x.e,v:x.v,dif:difOf(x)});save();all();toast('リストに入れました')});
 function syncDif(){const p=st.plan;if(!p)return;p.b.forEach(b=>{if(b.k!=='act'||b.done)return;const src=b.c==='study'?st.core.find(c=>c.id==='study'):b.c==='core'?st.core.find(c=>c.t===b.t):st.list.find(x=>x.t===b.t);if(src)b.dif=difOf(src)})}
-$('list').addEventListener('change',e=>{const d=e.target.dataset.ld;if(d==null)return;st.list[+d].dif=+e.target.value;syncDif();save();all()});
-$('core').addEventListener('change',e=>{const co=e.target.dataset.co,cm=e.target.dataset.cm,cd=e.target.dataset.cd;if(cd!=null){st.core[+cd].dif=+e.target.value;syncDif();save();all();return}if(co!=null)st.core[+co].on=e.target.checked;if(cm!=null)st.core[+cm].m=+e.target.value;save();drawList()});
-$('list').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;st.list.splice(+b.dataset.del,1);save();all()});
+
+$('core').addEventListener('change',e=>{const co=e.target.dataset.co,cm=e.target.dataset.cm,cd=e.target.dataset.cd;if(co==null&&cm==null&&cd==null)return;if(cd!=null){st.core[+cd].dif=+e.target.value;syncDif();save();all();return}if(co!=null)st.core[+co].on=e.target.checked;if(cm!=null)st.core[+cm].m=+e.target.value;save();drawList()});
+function renameIn(oldT,newT){if(oldT===newT)return;if(st.plan)st.plan.b.forEach(b=>{if(b.t===oldT&&!b.done)b.t=newT});st.swaps.forEach(w=>{if(w.t===oldT)w.t=newT});if(st.stat[oldT]&&!st.stat[newT]){st.stat[newT]=st.stat[oldT];delete st.stat[oldT]}}
+function editClick(e,kind){
+ const open=e.target.closest(kind==='list'?'[data-le]':'[data-ce]');
+ if(open){uiEdit.k=kind;uiEdit.i=+(kind==='list'?open.dataset.le:open.dataset.ce);drawList();setTimeout(()=>{const f=$(kind==='list'?'e-t':'e-m');if(f)f.focus()},0);return}
+ if(e.target.closest('[data-ec]')){uiEdit.k=null;drawList();return}
+ if(e.target.closest('[data-ex]')&&kind==='list'){st.list.splice(uiEdit.i,1);uiEdit.k=null;save();all();toast('リストから消しました');return}
+ if(e.target.closest('[data-es]')){
+  const x=kind==='list'?st.list[uiEdit.i]:st.core[uiEdit.i];if(!x)return;
+  if(kind==='list'){const t=$('e-t').value.trim();if(!t){toast('やることを書いてください');return}renameIn(x.t,t);x.t=t;x.p=$('e-p').value;x.e=+$('e-e').value;x.v=$('e-v').value}
+  x.m=+$('e-m').value;x.dif=+$('e-d').value;uiEdit.k=null;syncDif();save();all();toast('直しました')}
+}
+$('list').addEventListener('click',e=>editClick(e,'list'));
+$('core').addEventListener('click',e=>editClick(e,'core'));
 $('add').addEventListener('submit',e=>{e.preventDefault();const t=$('nt').value.trim();if(!t)return;st.list.push({t,m:+$('nm').value,p:$('np').value,e:+$('ne').value,v:$('nv').value,dif:+$('nd').value});$('nt').value='';save();all();toast('リストに足しました')});
 $('sw').addEventListener('click',e=>{const b=e.target.closest('[data-un]');if(!b)return;const t=b.dataset.un;st.swaps=st.swaps.filter(w=>w.t!==t);save();all();toast('「'+t+'」をまた出すようにしました')});
 $('rw').addEventListener('click',e=>{const x=e.target.closest('[data-rx]'),d=e.target.closest('[data-rd]');
