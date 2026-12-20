@@ -151,16 +151,18 @@ function build(inp){
  segs.forEach(g=>{
   if(!Array.isArray(g)){out.push(g);since=g.k==='meal'?0:since+(g.e-g.s);return}
   let t=g[0];const end=g[1];
-  while(end-t>=15){
-   if(since>=90){out.push({s:t,e:t+15,t:'休憩',k:'rest'});t+=15;since=0;continue}
-   if(end-t<30)break;
+  while(end-t>=30){
+   if(since>=90&&end-t>=45){out.push({s:t,e:t+15,t:'休憩',k:'rest'});t+=15;since=0;continue}
    const c=P.map((x,i)=>({x,i})).filter(o=>!used.has(o.i)&&o.x.m<=end-t&&ok(o.x,inp,t)).map(o=>({...o,sc:score(o.x,inp)-(clash(o.x.t,out.concat(fixed).map(b=>b.t))?2.5:0)})).sort((a,b)=>b.sc-a.sc)[0];
    if(!c){out.push({s:t,e:end,t:'自由時間（スマホ以外で）',k:'free'});t=end;since=0;break}
    used.add(c.i);out.push({s:t,e:t+c.x.m,t:c.x.t,k:'act',c:c.x.c});t+=c.x.m;since+=c.x.m;
   }
-  if(end>t){out.push({s:t,e:end,t:'ひと息',k:'rest'});since=0}
+  if(end>t){const l=out[out.length-1];
+   if(l&&l.e===t&&l.k==='act'&&l.c!=='core'&&l.c!=='study'){l.e=end;since+=end-t}
+   else out.push({s:t,e:end,t:'すきま時間（次の準備）',k:'free'});
+  }
  });
- const b=[];out.forEach(x=>{const l=b[b.length-1];if(l&&l.k==='rest'&&x.k==='rest'&&l.e===x.s){l.e=x.e;l.t='休憩'}else b.push(x)});
+ const b=out;
  return{d:today(),inp:JSON.parse(JSON.stringify(inp)),b,miss};
 }
 function swap(j){
