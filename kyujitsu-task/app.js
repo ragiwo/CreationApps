@@ -16,6 +16,10 @@ const WX=[['sun','晴れ'],['cloud','くもり'],['rain','雨'],['snow','雪']];
 const HP=[[3,'元気'],[2,'ふつう'],[1,'だるい']];
 const MD=[['calm','のんびり'],['move','動きたい'],['make','作りたい']];
 const PL={in:'家',out:'外',rain:'外・雨OK'},EN={1:'軽め',2:'ふつう',3:'しっかり'},MV={calm:'のんびり',move:'動きたい',make:'作りたい'};
+const DIF={1:['かんたん',10],2:['ふつう',25],3:['むずかしい',50]};
+const difOf=x=>x&&[1,2,3].includes(+x.dif)?+x.dif:Math.min(3,Math.max(1,(+(x&&x.e)||2)+((x&&x.m)>=120?1:0)));
+const statKey=b=>b.c==='study'?b.t.replace(/^(勉強（.*?）)：[\s\S]*$/,'$1'):b.t;
+function lvOf(e){let L=1,need=100,acc=0;while(e>=acc+need){acc+=need;L++;need+=50}return{L,into:e-acc,need}}
 const CT={study:['t-grow','成長'],core:['t-grow','成長'],grow:['t-grow','成長'],rel:['t-rel','関連'],rand:['t-rand','ランダム'],list:['t-list','リスト']};
 
 const CORE=[
@@ -117,10 +121,10 @@ const REL=[
 
 /* ---------- state ---------- */
 let st;
-function fresh(){return{list:SAMPLE.map(x=>({...x})),core:CORE.map(x=>({...x})),inp:{wx:'sun',hp:2,md:'calm',ts:'09:00',te:'21:00',meals:{b:{on:true,t:'08:30',m:30},l:{on:true,t:'12:00',m:60},d:{on:true,t:'18:30',m:60}}},plan:null,log:[],swaps:[],sug:null}}
+function fresh(){return{list:SAMPLE.map(x=>({...x})),core:CORE.map(x=>({...x})),inp:{wx:'sun',hp:2,md:'calm',ts:'09:00',te:'21:00',meals:{b:{on:true,t:'08:30',m:30},l:{on:true,t:'12:00',m:60},d:{on:true,t:'18:30',m:60}}},plan:null,log:[],swaps:[],sug:null,xp:{earned:0,spent:0},stat:{},rewards:[],redeems:[]}}
 function norm(s){const f=fresh();if(!s||typeof s!=='object')return f;
  const o={...f,...s};o.inp={...f.inp,...(s.inp||{})};o.inp.meals={...f.inp.meals,...((s.inp||{}).meals||{})};
- if(!Array.isArray(o.list))o.list=f.list;if(!Array.isArray(o.core))o.core=f.core;else CORE.forEach(c=>{if(!o.core.some(x=>x.id===c.id))o.core.push({...c})});if(!Array.isArray(o.log))o.log=[];if(!Array.isArray(o.swaps))o.swaps=[];
+ if(!Array.isArray(o.list))o.list=f.list;if(!Array.isArray(o.core))o.core=f.core;else CORE.forEach(c=>{if(!o.core.some(x=>x.id===c.id))o.core.push({...c})});if(!Array.isArray(o.log))o.log=[];if(!Array.isArray(o.swaps))o.swaps=[];if(!o.xp||typeof o.xp!=='object')o.xp={earned:0,spent:0};if(!o.stat||typeof o.stat!=='object')o.stat={};if(!Array.isArray(o.rewards))o.rewards=[];if(!Array.isArray(o.redeems))o.redeems=[];
  o.log=o.log.filter(l=>l.d&&daysAgo(l.d)<=30);o.swaps=o.swaps.filter(w=>w.d&&daysAgo(w.d)<=30);return o}
 function load(){try{return norm(JSON.parse(localStorage.getItem(K)))}catch(e){return fresh()}}
 function save(){try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}}
@@ -183,7 +187,7 @@ function build(inp){
  const miss=[];
  cores.forEach(c=>{
   const pref=Math.min(Math.max(toM(c.at)??S,S),E-c.m);let placed=false;
-  for(let d=0;d<=E-S&&!placed;d+=15){for(const s of d?[pref+d,pref-d]:[pref]){if(s<S||s+c.m>E)continue;if(free(s,s+c.m)&&ok(c,inp,s)){fixed.push({s,e:s+c.m,t:c.t,k:'act',c:c.c,m:c.m});placed=true;break}}}
+  for(let d=0;d<=E-S&&!placed;d+=15){for(const s of d?[pref+d,pref-d]:[pref]){if(s<S||s+c.m>E)continue;if(free(s,s+c.m)&&ok(c,inp,s)){fixed.push({s,e:s+c.m,t:c.t,k:'act',c:c.c,m:c.m,dif:difOf(c)});placed=true;break}}}
   if(!placed)miss.push(c.id==='study'?'勉強':c.t);
  });
  fixed.sort((a,b)=>a.s-b.s);
@@ -201,7 +205,7 @@ function build(inp){
    if(c)used.add(c.i);
    else{const l=out[out.length-1],cnt=y=>out.filter(b=>b.t===y.t).length;x=P.filter(y=>y.m<=end-t&&ok(y,inp,t)&&!(l&&l.t===y.t)&&cnt(y)<2).map(y=>({y,sc:score(y,inp)})).sort((a,b)=>b.sc-a.sc).map(o=>o.y)[0];short=true}
    if(!x)break;
-   out.push({s:t,e:t+x.m,t:x.t,k:'act',c:x.c,m:x.m});t+=x.m;since+=x.m;
+   out.push({s:t,e:t+x.m,t:x.t,k:'act',c:x.c,m:x.m,dif:difOf(x)});t+=x.m;since+=x.m;
   }
   if(end>t){out.push({s:t,e:end,k:'gap',t:''});if(end-t>=30)short=true}
  });
@@ -214,7 +218,7 @@ function swap(j){
  const usedT=new Set(p.b.filter(x=>x.k==='act').map(x=>x.t));
  const c=pool().filter(x=>!usedT.has(x.t)&&x.m<=len&&ok(x,p.inp,b.s)).map(x=>({x,sc:score(x,p.inp)})).sort((a,c2)=>c2.sc-a.sc).map(o=>o.x)[0];
  if(!c){st.swaps.pop();toast('この時間に入る別の案がありません');return}
- const nb={s:b.s,e:b.s+c.m,t:c.t,k:'act',c:c.c,m:c.m};
+ const nb={s:b.s,e:b.s+c.m,t:c.t,k:'act',c:c.c,m:c.m,dif:difOf(c)};
  const rep=[nb];if(len>c.m)rep.push({s:nb.e,e:b.e,k:'gap',t:''});
  p.b.splice(j,1,...rep);p.b=mergeGaps(p.b);
  toast(hidden(b.t)?'「'+b.t+'」は30日で2回替えたので、しばらく出しません':'別の予定に替えました');
@@ -263,7 +267,7 @@ function drawPlan(){
  const n=nowM(),isT=p.d===today();
  el.innerHTML='<p class="why">'+(isT?'':'（'+esc(p.d)+'の予定）')+esc(why(p.inp))+(p.short?' やりたいことリストの予定が足りないので、同じ予定を2回入れたり延ばしたりしています。今日の提案からリストに足してください。':'')+(p.miss&&p.miss.length?' 「'+esc(p.miss.join('」「'))+'」は今日の条件では入れていません。':'')+'</p><ol class="tl">'+p.b.map((b,j)=>{
   const on=isT&&b.s<=n&&n<b.e;
-  return '<li class="blk k-'+b.k+(on?' on':'')+(b.done?' dn':'')+'"><div class="tm">'+hm(b.s)+'<small>〜'+hm(b.e)+'</small></div><div class="tt">'+tag(b.c)+esc(b.t)+'</div>'+(b.k==='act'?'<div class="acts"><button class="sm" data-mv="'+j+'" data-d="-1" aria-label="上へ">▲</button><button class="sm" data-mv="'+j+'" data-d="1" aria-label="下へ">▼</button><button class="sm" data-sw="'+j+'">替える</button><button class="sm" data-dn="'+j+'" aria-pressed="'+!!b.done+'">やった</button></div>':'')+'</li>'}).join('')+'</ol><button class="sm" id="rb" style="margin-top:10px;padding:0 16px">全部組み直す</button>';
+  return '<li class="blk k-'+b.k+(on?' on':'')+(b.done?' dn':'')+'"><div class="tm">'+hm(b.s)+'<small>〜'+hm(b.e)+'</small></div><div class="tt">'+tag(b.c)+esc(b.t)+(b.k==='act'?'<br><span class="dfl">'+DIF[b.dif||difOf(b)][0]+'・'+DIF[b.dif||difOf(b)][1]+'経験値</span>':'')+'</div>'+(b.k==='act'?'<div class="acts"><button class="sm" data-mv="'+j+'" data-d="-1" aria-label="上へ">▲</button><button class="sm" data-mv="'+j+'" data-d="1" aria-label="下へ">▼</button><button class="sm" data-sw="'+j+'">替える</button><button class="sm" data-dn="'+j+'" aria-pressed="'+!!b.done+'">やった</button></div>':'')+'</li>'}).join('')+'</ol><button class="sm" id="rb" style="margin-top:10px;padding:0 16px">全部組み直す</button>';
 }
 function drawIdeas(){
  const items=daily();
@@ -272,10 +276,25 @@ function drawIdeas(){
  $('ideas').innerHTML=items.map((x,i)=>'<li><span class="t">'+tag(x.c)+esc(x.t)+'</span><span class="m">'+dl(x.m)+'・'+PL[x.p]+'</span>'+(have.has(x.t)?'<span class="m">リスト済み</span>':'<button class="sm" data-ad="'+i+'">リストへ</button>')+'</li>').join('')||'<li><span class="t">今日の提案はありません</span></li>';
 }
 function drawList(){
- $('core').innerHTML=st.core.map((c,i)=>'<li><label style="display:flex;gap:10px;align-items:center;flex:1;min-height:44px"><input type="checkbox" data-co="'+i+'" '+(c.on?'checked':'')+' style="width:22px;height:22px;min-height:0;accent-color:var(--coral)"><span class="t">'+(c.id==='study'?'勉強（今日は'+esc(studyFor(today()).replace(/^勉強（(.*?)）：[\s\S]*$/,'$1'))+'）<br><span class="m">'+esc(studyFor(today()).replace(/^勉強（.*?）：/,''))+'</span>':esc(c.t))+'</span></label><select data-cm="'+i+'" aria-label="'+esc(c.t)+'の時間">'+[15,30,45,60,90].map(x=>'<option value="'+x+'"'+(c.m===x?' selected':'')+'>'+x+'分</option>').join('')+'</select></li>').join('');
- $('list').innerHTML=st.list.map((x,i)=>'<li><span class="t">'+esc(x.t)+(hidden(x.t)?' <span class="hid">しばらく出しません</span>':'')+'</span><span class="m">'+dl(x.m)+'・'+PL[x.p]+'<br>体力'+EN[x.e]+'・'+MV[x.v]+'</span><button class="x" data-del="'+i+'" aria-label="消す">×</button></li>').join('')||'<li><span class="t">まだありません</span></li>';
+ $('core').innerHTML=st.core.map((c,i)=>'<li><label style="display:flex;gap:10px;align-items:center;flex:1;min-height:44px"><input type="checkbox" data-co="'+i+'" '+(c.on?'checked':'')+' style="width:22px;height:22px;min-height:0;accent-color:var(--coral)"><span class="t">'+(c.id==='study'?'勉強（今日は'+esc(studyFor(today()).replace(/^勉強（(.*?)）：[\s\S]*$/,'$1'))+'）<br><span class="m">'+esc(studyFor(today()).replace(/^勉強（.*?）：/,''))+'</span>':esc(c.t))+'</span></label><button class="sm" data-cd="'+i+'" aria-label="難易度を変える">'+DIF[difOf(c)][0]+'</button><select data-cm="'+i+'" aria-label="'+esc(c.t)+'の時間">'+[15,30,45,60,90].map(x=>'<option value="'+x+'"'+(c.m===x?' selected':'')+'>'+x+'分</option>').join('')+'</select></li>').join('');
+ $('list').innerHTML=st.list.map((x,i)=>'<li><span class="t">'+esc(x.t)+(hidden(x.t)?' <span class="hid">しばらく出しません</span>':'')+'</span><span class="m">'+dl(x.m)+'・'+PL[x.p]+'<br>体力'+EN[x.e]+'・'+MV[x.v]+'</span><button class="sm" data-ld="'+i+'" aria-label="難易度を変える">'+DIF[difOf(x)][0]+'</button><button class="x" data-del="'+i+'" aria-label="消す">×</button></li>').join('')||'<li><span class="t">まだありません</span></li>';
 }
-function drawLog(){
+function drawXP(){
+ const e=st.xp.earned,lv=lvOf(e),av=e-st.xp.spent,pct=Math.round(lv.into/lv.need*100);
+ $('xph').innerHTML='<b>レベル'+lv.L+'</b><span class="xb"><i style="width:'+pct+'%"></i></span><span>次まで '+(lv.need-lv.into)+'</span>';
+ $('lvn').textContent=lv.L;$('xpe').textContent=e;$('xpa').textContent=av;$('xpbar').style.width=pct+'%';
+ $('xpt').textContent='次のレベルまで あと'+(lv.need-lv.into)+' 経験値（かんたん10・ふつう25・むずかしい50）';
+ $('rw').innerHTML=st.rewards.map((r,i)=>'<li><span class="t">'+esc(r.name)+'</span><span class="m">'+r.cost+' 経験値</span><button class="sm" data-rx="'+i+'"'+(av<r.cost?' disabled':'')+'>交換する</button><button class="x" data-rd="'+i+'" aria-label="消す">×</button></li>').join('')||'<li><span class="t" style="color:var(--soft)">ご褒美はまだありません。下で名前と必要な経験値を決めて足せます。</span></li>';
+ $('rh').innerHTML=st.redeems.slice(-5).reverse().map(r=>'<li><span class="t">'+esc(r.name)+' と交換</span><span class="m">'+esc(r.d.slice(5).replace('-','/'))+'・'+r.cost+'</span></li>').join('');
+}
+function drawLook(){
+ const ent=Object.entries(st.stat);
+ const by={};ent.forEach(([k,v])=>{const c=CT[v.c]?CT[v.c][1]:'リスト';const o=by[c]||(by[c]={n:0,min:0});o.n+=v.n;o.min+=v.min});
+ const mx=Math.max(1,...Object.values(by).map(o=>o.min));
+ $('lc').innerHTML=Object.entries(by).sort((a,b)=>b[1].min-a[1].min).map(([c,o])=>'<div class="lcr"><span>'+esc(c)+'</span><span class="lb2"><i style="width:'+Math.round(o.min/mx*100)+'%"></i></span><span class="m">'+o.n+'回・'+o.min+'分</span></div>').join('')||'<p class="note">まだ記録がありません。</p>';
+ $('lt').innerHTML=ent.length?'<table class="stack"><thead><tr><th>項目</th><th>回数</th><th>時間</th><th>経験値</th></tr></thead><tbody>'+ent.sort((a,b)=>b[1].n-a[1].n||b[1].min-a[1].min).map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+v.n+'回</td><td>'+v.min+'分</td><td>'+v.xp+'</td></tr>').join('')+'</tbody></table>':'';
+}
+function drawLog(){drawXP();drawLook();
  const td=st.log.filter(l=>l.d===today()),mins=td.reduce((a,l)=>a+(l.m||0),0),all=st.log.reduce((a,l)=>a+(l.m||0),0);
  $('n1').textContent=td.length;$('n2').textContent=mins;$('n3').textContent=all;
  $('br').style.width=Math.min(100,mins/180*100)+'%';
@@ -298,15 +317,25 @@ function blockActs(e){
  if(e.target.id==='rb'){st.plan=build(st.plan.inp);save();all();return}
  if(sw){swap(+sw.dataset.sw);save();all();return}
  if(dn){const b=st.plan.b[+dn.dataset.dn];b.done=!b.done;
-  if(b.done)st.log.push({d:today(),t:b.t,m:b.e-b.s,c:b.c||''});else{const i=st.log.map(l=>l.d===today()&&l.t===b.t).lastIndexOf(true);if(i>=0)st.log.splice(i,1)}
+  const xp=DIF[b.dif||difOf(b)][1],key=statKey(b),mins=b.e-b.s,before=lvOf(st.xp.earned).L;
+  const sv=st.stat[key]||(st.stat[key]={n:0,min:0,xp:0,c:b.c||'',last:''});
+  if(b.done){st.log.push({d:today(),t:b.t,m:mins,c:b.c||'',xp});st.xp.earned+=xp;sv.n++;sv.min+=mins;sv.xp+=xp;sv.last=today();sv.c=b.c||sv.c;
+   const after=lvOf(st.xp.earned).L;toast(after>before?'+'+xp+' 経験値　レベル'+after+'になりました':'+'+xp+' 経験値')}
+  else{const i=st.log.map(l=>l.d===today()&&l.t===b.t).lastIndexOf(true);if(i>=0){const l=st.log[i];st.log.splice(i,1);const x2=l.xp||xp;st.xp.earned=Math.max(0,st.xp.earned-x2);sv.n=Math.max(0,sv.n-1);sv.min=Math.max(0,sv.min-(l.m||mins));sv.xp=Math.max(0,sv.xp-x2)}if(!sv.n)delete st.stat[key]}
   save();all()}
 }
 $('plan').addEventListener('click',blockActs);$('now').addEventListener('click',blockActs);
-$('ideas').addEventListener('click',e=>{const b=e.target.closest('[data-ad]');if(!b)return;const x=st.sug.items[+b.dataset.ad];st.list.push({t:x.t,m:x.m,p:x.p,e:x.e,v:x.v});save();all();toast('リストに入れました')});
+$('ideas').addEventListener('click',e=>{const b=e.target.closest('[data-ad]');if(!b)return;const x=st.sug.items[+b.dataset.ad];st.list.push({t:x.t,m:x.m,p:x.p,e:x.e,v:x.v,dif:difOf(x)});save();all();toast('リストに入れました')});
+$('core').addEventListener('click',e=>{const b=e.target.closest('[data-cd]');if(!b)return;e.preventDefault();const c=st.core[+b.dataset.cd];c.dif=difOf(c)%3+1;save();drawList()});
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-ld]');if(!b)return;const x=st.list[+b.dataset.ld];x.dif=difOf(x)%3+1;save();drawList()});
 $('core').addEventListener('change',e=>{const co=e.target.dataset.co,cm=e.target.dataset.cm;if(co!=null)st.core[+co].on=e.target.checked;if(cm!=null)st.core[+cm].m=+e.target.value;save();drawList()});
 $('list').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;st.list.splice(+b.dataset.del,1);save();all()});
-$('add').addEventListener('submit',e=>{e.preventDefault();const t=$('nt').value.trim();if(!t)return;st.list.push({t,m:+$('nm').value,p:$('np').value,e:+$('ne').value,v:$('nv').value});$('nt').value='';save();all();toast('リストに足しました')});
+$('add').addEventListener('submit',e=>{e.preventDefault();const t=$('nt').value.trim();if(!t)return;st.list.push({t,m:+$('nm').value,p:$('np').value,e:+$('ne').value,v:$('nv').value,dif:+$('nd').value});$('nt').value='';save();all();toast('リストに足しました')});
 $('sw').addEventListener('click',e=>{const b=e.target.closest('[data-un]');if(!b)return;const t=b.dataset.un;st.swaps=st.swaps.filter(w=>w.t!==t);save();all();toast('「'+t+'」をまた出すようにしました')});
+$('rw').addEventListener('click',e=>{const x=e.target.closest('[data-rx]'),d=e.target.closest('[data-rd]');
+ if(x){const r=st.rewards[+x.dataset.rx],av=st.xp.earned-st.xp.spent;if(!r||av<r.cost)return;st.xp.spent+=r.cost;st.redeems.push({d:today(),name:r.name,cost:r.cost});save();all();toast('「'+r.name+'」と交換しました')}
+ if(d){st.rewards.splice(+d.dataset.rd,1);save();all()}});
+$('radd').addEventListener('submit',e=>{e.preventDefault();const n=$('rn').value.trim(),c=Math.round(+$('rc').value);if(!n||!(c>0))return;st.rewards.push({name:n,cost:c});$('rn').value='';save();all();toast('ご褒美を足しました')});
 addEventListener('hashchange',route);
 
 /* ---------- start ---------- */

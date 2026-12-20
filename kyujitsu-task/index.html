@@ -73,6 +73,13 @@ form{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .num span{font-size:13px;color:var(--soft)}
 .bar{height:14px;border-radius:99px;background:var(--panel);overflow:hidden;margin:16px 0 4px}
 .bar i{display:block;height:100%;background:var(--coral);width:0}
+.dfl{font-size:12px;font-weight:500;color:var(--soft)}
+.xph{font-size:14px;margin:-4px 0 12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.xb{flex:1 1 120px;height:10px;border-radius:99px;background:rgba(0,0,0,.14);overflow:hidden}.xb i{display:block;height:100%;background:var(--coral)}
+.lcr{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:10px;align-items:center;padding:4px 0;font-size:14px}
+.lb2{height:12px;border-radius:99px;background:var(--panel);overflow:hidden}.lb2 i{display:block;height:100%;background:var(--coral)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line)}th{font-size:12px;color:var(--soft)}
+.sm[disabled]{opacity:.45;cursor:default}
 .hid{font-size:12px;font-weight:700;color:var(--coral)}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--ink);padding:6px max(8px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;z-index:5}
 nav a{color:var(--bg);text-decoration:none;text-align:center;font:700 13px "Noto Sans JP";border-radius:14px;padding:10px 4px;min-height:48px;display:grid;place-items:center}
@@ -86,6 +93,7 @@ nav a[aria-current=page]{background:var(--sun);color:var(--ink)}
  <div class="in">
   <div class="date" id="dt"></div>
   <h1>休日タスク</h1>
+  <div class="xph" id="xph"></div>
   <div class="now" id="now"></div>
  </div>
 </header>
@@ -120,12 +128,33 @@ nav a[aria-current=page]{background:var(--sun);color:var(--ink)}
    <select id="nm" aria-label="かかる時間"><option value="30">30分</option><option value="60" selected>1時間</option><option value="120">2時間</option><option value="240">半日</option></select>
    <select id="np" aria-label="場所"><option value="in">家で</option><option value="out">外で（晴れの日）</option><option value="rain">外で（雨でも行ける）</option></select>
    <select id="ne" aria-label="体力"><option value="1">体力 軽め</option><option value="2" selected>体力 ふつう</option><option value="3">体力 しっかり</option></select>
+   <select id="nd" aria-label="難易度"><option value="1">かんたん</option><option value="2" selected>ふつう</option><option value="3">むずかしい</option></select>
    <select id="nv" aria-label="気分"><option value="calm">のんびり</option><option value="move">動きたい</option><option value="make">作りたい</option></select>
    <button class="btn" type="submit">足す</button>
   </form>
  </section>
  <section id="v-log" hidden>
-  <h2 class="sec">記録</h2>
+  <h2 class="sec">経験値</h2>
+  <div class="nums">
+   <div class="num"><b id="lvn">1</b><span>レベル</span></div>
+   <div class="num"><b id="xpe">0</b><span>ためた経験値</span></div>
+   <div class="num"><b id="xpa">0</b><span>使える経験値</span></div>
+  </div>
+  <div class="bar"><i id="xpbar"></i></div>
+  <p class="note" id="xpt"></p>
+  <h2 class="sec" style="font-size:22px;margin-top:18px">ご褒美</h2>
+  <ul class="list" id="rw"></ul>
+  <form id="radd">
+   <input id="rn" placeholder="ご褒美の名前" aria-label="ご褒美の名前" maxlength="40">
+   <input id="rc" type="number" min="1" step="1" value="300" aria-label="必要な経験値" style="width:8em">
+   <button class="btn" type="submit">ご褒美を足す</button>
+  </form>
+  <ul class="list" id="rh" style="margin-top:10px;border-top:0"></ul>
+  <h2 class="sec" style="font-size:22px;margin-top:22px">ふりかえり</h2>
+  <p class="note">「やった」を押した項目が、種類ごと・項目ごとにたまります。</p>
+  <div id="lc"></div>
+  <div id="lt" style="margin-top:12px"></div>
+  <h2 class="sec" style="font-size:22px;margin-top:22px">今日の記録</h2>
   <div class="nums">
    <div class="num"><b id="n1">0</b><span>今日やった予定</span></div>
    <div class="num"><b id="n2">0</b><span>今日の分</span></div>
