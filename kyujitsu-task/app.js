@@ -19,6 +19,8 @@ const RX={learn:/勉強|学|読|本|調べ|講座|資格|英語|単語|ニュー
 function mdsOf(x){const r=new Set([x.v]);for(const k in RX)if(RX[k].test(x.t||''))r.add(k);return r}
 const HOL=new Set(['2026-01-01','2026-01-12','2026-02-11','2026-02-23','2026-03-20','2026-04-29','2026-05-03','2026-05-04','2026-05-05','2026-05-06','2026-07-20','2026-08-11','2026-09-21','2026-09-22','2026-09-23','2026-10-12','2026-11-03','2026-11-23','2027-01-01','2027-01-11','2027-02-11','2027-02-23','2027-03-21','2027-03-22','2027-04-29','2027-05-03','2027-05-04','2027-05-05','2027-07-19','2027-08-11','2027-09-20','2027-09-23','2027-10-11','2027-11-03','2027-11-23','2027-12-31','2026-12-31','2027-01-02','2027-01-03','2026-01-02','2026-01-03']);
 const WK=['21:00','22:00'];
+function workInp(){return{...st.inp,wx:'cloud',hp:3,md:['learn'],ts:WK[0],te:WK[1],meals:{b:{on:false},l:{on:false},d:{on:false}},q:'work'}}
+function ensureWork(){if(mode()!=='work')return false;const p=st.plan;if(p&&p.d===today()&&p.inp&&p.inp.q==='work')return false;const n=build(workInp());if(!n)return false;st.plan=n;save();return true}
 const QM=[['work','Business days QUEST'],['off','Day OFF QUEST']];
 function autoMode(){const d=new Date();return d.getDay()===0||d.getDay()===6||HOL.has(today())?'off':'work'}
 function mode(){return st.modeOv&&st.modeOv.d===today()?st.modeOv.m:autoMode()}
@@ -259,7 +261,7 @@ function move(j,dir){
 let tt;function toast(m){const el=$('toast');el.textContent=m;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,3200)}
 function seg(id,arr,key){const cur=st.inp[key];$(id).innerHTML=arr.map(([v,l])=>'<button type="button" data-v="'+v+'" aria-pressed="'+(Array.isArray(cur)?cur.includes(v):String(cur)===String(v))+'">'+l+'</button>').join('');}
 function mealsUI(){const L={b:'朝',l:'昼',d:'夕'};$('meals').innerHTML=Object.keys(L).map(k=>{const m=I().meals[k];return '<div class="meal"><label><input type="checkbox" id="mo-'+k+'" '+(m.on?'checked':'')+'>'+L[k]+'</label><input type="time" id="mt-'+k+'" value="'+esc(m.t)+'" aria-label="'+L[k]+'ごはんの時刻"><select id="mm-'+k+'" aria-label="'+L[k]+'ごはんの長さ">'+[15,30,45,60,90].map(x=>'<option value="'+x+'"'+(+m.m===x?' selected':'')+'>'+x+'分</option>').join('')+'</select></div>'}).join('')}
-function inputs(){const q=mode();$('qm').innerHTML=QM.map(([v,l])=>'<button type="button" data-q="'+v+'" aria-pressed="'+(q===v)+'">'+l+'</button>').join('');$('qmn').textContent=q==='work'?'平日は21時から22時の1時間に、学びの予定を固定で入れます。休みの日は「Day OFF QUEST」に切り替えてください。':'やりたいことリスト全体から1日を組みます。'+(autoMode()==='work'?'今日は平日ですが、Day OFF QUESTにしています。':'');$('mdr').hidden=q==='work';$('tsr').hidden=q==='work';$('mlr').hidden=q==='work';seg('wx',WX,'wx');seg('hp',HP,'hp');seg('md',MD,'md');$('ts').value=I().ts;$('te').value=I().te;mealsUI()}
+function inputs(){const q=mode();$('qm').innerHTML=QM.map(([v,l])=>'<button type="button" data-q="'+v+'" aria-pressed="'+(q===v)+'">'+l+'</button>').join('');$('qmn').textContent=q==='work'?'平日は入力なしで、21時から22時に学びのタスクを自動で入れます。休みの日は「Day OFF QUEST」に切り替えてください。':'やりたいことリスト全体から1日を組みます。'+(autoMode()==='work'?'今日は平日ですが、Day OFF QUESTにしています。':'');['mdr','tsr','mlr','wxr','hpr','mk','pn'].forEach(id=>$(id).hidden=q==='work');seg('wx',WX,'wx');seg('hp',HP,'hp');seg('md',MD,'md');$('ts').value=I().ts;$('te').value=I().te;mealsUI()}
 const why=inp=>{if(inp.q==='work')return 'Business days QUEST：21時から22時に学びを入れました。「替える」でリストの学びの項目にも替えられます。';const w=WX.find(x=>x[0]===inp.wx)[1],h=HP.find(x=>x[0]==inp.hp)[1],m=MD.filter(x=>mdArr(inp).includes(x[0])).map(x=>x[1]).join('と')||'気分なし';return w+'・'+h+'・'+m+'で組みました。'};
 const tag=c=>CT[c]?'<span class="tag '+CT[c][0]+'">'+CT[c][1]+'</span>':'';
 function curBlock(){const p=st.plan;if(!p||p.d!==today())return null;const n=nowM();return p.b.find(b=>b.s<=n&&n<b.e)||null}
@@ -331,8 +333,8 @@ function onSeg(id,key){$(id).addEventListener('click',e=>{const b=e.target.close
 onSeg('wx','wx');onSeg('hp','hp');onSeg('md','md');
 ['ts','te'].forEach(id=>$(id).addEventListener('change',()=>{st.inp[id]=$(id).value;save()}));
 $('meals').addEventListener('change',e=>{const id=e.target.id;const k=id.slice(3),m=I().meals[k];if(!m)return;if(id.startsWith('mo-'))m.on=e.target.checked;if(id.startsWith('mt-'))m.t=e.target.value;if(id.startsWith('mm-'))m.m=+e.target.value;save()});
-$('qm').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;st.modeOv=b.dataset.q===autoMode()?null:{d:today(),m:b.dataset.q};save();inputs()});
-$('mk').addEventListener('click',()=>{if(mode()!=='work'){I().ts=$('ts').value;I().te=$('te').value}const W=mode()==='work';const p=build(W?{...st.inp,ts:WK[0],te:WK[1],meals:{b:{on:false},l:{on:false},d:{on:false}},q:'work'}:{...st.inp,ts:I().ts,te:I().te,meals:I().meals,q:'off'});if(!p){toast('活動時間は1時間以上にしてください');return}st.plan=p;save();all();$('plan').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
+$('qm').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;st.modeOv=b.dataset.q===autoMode()?null:{d:today(),m:b.dataset.q};save();inputs();ensureWork();all()});
+$('mk').addEventListener('click',()=>{if(mode()!=='work'){I().ts=$('ts').value;I().te=$('te').value}const W=mode()==='work';const p=build(W?workInp():{...st.inp,ts:I().ts,te:I().te,meals:I().meals,q:'off'});if(!p){toast('活動時間は1時間以上にしてください');return}st.plan=p;save();all();$('plan').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
 function blockActs(e){
  const sw=e.target.closest('[data-sw]'),dn=e.target.closest('[data-dn]'),mv=e.target.closest('[data-mv]');
  if(mv){if(move(+mv.dataset.mv,+mv.dataset.d)){save();all()}return}
@@ -379,7 +381,7 @@ addEventListener('hashchange',route);
 /* ---------- start ---------- */
 function okIdea(x){return x&&typeof x.t==='string'&&x.t.trim()&&x.t.length<=60&&[15,30,45,60,90,120,180,240].includes(+x.m)&&PL[x.p]&&[1,2,3].includes(+x.e)&&MV[x.v]&&['grow','rel','rand'].includes(x.c)}
 function loadIdeas(){fetch('ideas.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!Array.isArray(j.items))return;const items=j.items.filter(okIdea).map(x=>({t:x.t.trim(),m:+x.m,p:x.p,e:+x.e,v:x.v,c:x.c}));if(!items.length)return;const u=String(j.updated||'');if(st.ext&&st.ext.u===u&&st.ext.items.length===items.length)return;st.ext={u,items};save();all()}).catch(()=>{})}
-function start(d){st=d&&d.list?norm(d):load();syncDif();inputs();route();all();setInterval(drawNow,30000);loadIdeas()}
+function start(d){st=d&&d.list?norm(d):load();syncDif();inputs();ensureWork();route();all();setInterval(()=>{if(ensureWork()){inputs();all()}else drawNow()},30000);loadIdeas()}
 window.claude?.hot?.snapshot?.(()=>st);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 if('serviceWorker' in navigator&&location.protocol==='https:'&&location.hostname.endsWith('github.io')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
