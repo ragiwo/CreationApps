@@ -10,6 +10,10 @@ const toM=s=>{const[a,b]=String(s||'').split(':').map(Number);return isNaN(a)?nu
 const nowM=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
 const dl=m=>m>=240?'半日':m>=120?'2時間':m>=90?'1時間半':m>=60?'1時間':m+'分';
 const weekKey=()=>{const d=new Date();const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return ymd(d)};
+const pD=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const wkOf=s=>{const d=pD(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return ymd(d)};
+const wkPrev=s=>{const d=pD(s);d.setDate(d.getDate()-7);return ymd(d)};
+const isOffDay=s=>{const g=pD(s).getDay();return g===0||g===6||HOL.has(s)};
 function rng(seed){let h=1779033703;for(const c of seed)h=Math.imul(h^c.charCodeAt(0),3432918353),h=h<<13|h>>>19;return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
 
 const WX=[['sun','晴れ'],['cloud','くもり'],['rain','雨'],['snow','雪']];
@@ -18,7 +22,7 @@ const MD=[['calm','のんびり'],['move','動きたい'],['make','作りたい'
 const RX={learn:/勉強|学|読|本|調べ|講座|資格|英語|単語|ニュース|まとめ|要約|辞書|問題|練習|事例|データベース|展示|資料館|美術館|見学/,new:/初めて|知らない|行ったことのない|乗ったことのない|新し|普段入らない|違う道|増やす|試|未知|旬/};
 function mdsOf(x){const r=new Set([x.v]);for(const k in RX)if(RX[k].test(x.t||''))r.add(k);return r}
 const HOL=new Set(['2026-01-01','2026-01-12','2026-02-11','2026-02-23','2026-03-20','2026-04-29','2026-05-03','2026-05-04','2026-05-05','2026-05-06','2026-07-20','2026-08-11','2026-09-21','2026-09-22','2026-09-23','2026-10-12','2026-11-03','2026-11-23','2027-01-01','2027-01-11','2027-02-11','2027-02-23','2027-03-21','2027-03-22','2027-04-29','2027-05-03','2027-05-04','2027-05-05','2027-07-19','2027-08-11','2027-09-20','2027-09-23','2027-10-11','2027-11-03','2027-11-23','2027-12-31','2026-12-31','2027-01-02','2027-01-03','2026-01-02','2026-01-03']);
-const VER=24;
+const VER=25;
 const WK=['21:00','22:00'];
 function workInp(){return{...st.inp,wx:'cloud',hp:3,md:['learn'],ts:WK[0],te:WK[1],meals:{b:{on:false},l:{on:false},d:{on:false}},q:'work'}}
 function ensureWork(){if(mode()!=='work')return false;const p=st.plan;if(p&&p.d===today()&&p.inp&&p.inp.q==='work'&&p.inp.ts===WK[0]&&p.inp.te===WK[1])return false;const n=build(workInp());if(!n)return false;st.plan=n;save();return true}
@@ -134,10 +138,10 @@ const REL=[
 
 /* ---------- state ---------- */
 let st;
-function fresh(){return{list:SAMPLE.map(x=>({...x})),core:CORE.map(x=>({...x})),inp:{wx:'sun',hp:2,md:['calm'],ts:'09:00',te:'21:00',meals:{b:{on:true,t:'08:30',m:30},l:{on:true,t:'12:00',m:60},d:{on:true,t:'18:30',m:60}}},inpW:{ts:'19:30',te:'22:30',meals:{b:{on:false,t:'07:00',m:30},l:{on:false,t:'12:00',m:60},d:{on:true,t:'19:00',m:45}}},modeOv:null,plan:null,log:[],swaps:[],sug:null,xp:{earned:0,spent:0},stat:{},rewards:[],redeems:[]}}
+function fresh(){return{list:SAMPLE.map(x=>({...x})),core:CORE.map(x=>({...x})),inp:{wx:'sun',hp:2,md:['calm'],ts:'09:00',te:'21:00',meals:{b:{on:true,t:'08:30',m:30},l:{on:true,t:'12:00',m:60},d:{on:true,t:'18:30',m:60}}},inpW:{ts:'19:30',te:'22:30',meals:{b:{on:false,t:'07:00',m:30},l:{on:false,t:'12:00',m:60},d:{on:true,t:'19:00',m:45}}},modeOv:null,plan:null,log:[],swaps:[],sug:null,xp:{earned:0,spent:0},stat:{},rewards:[],redeems:[],wk:{},wkBest:0}}
 function norm(s){const f=fresh();if(!s||typeof s!=='object')return f;
  const o={...f,...s};o.inp={...f.inp,...(s.inp||{})};o.inp.meals={...f.inp.meals,...((s.inp||{}).meals||{})};o.inp.md=mdArr(o.inp).filter(v=>MV[v]);if(!o.inp.md.length)o.inp.md=['calm'];const sw=s.inpW||{};o.inpW={...f.inpW,...sw};o.inpW.meals={...f.inpW.meals,...(sw.meals||{})};
- if(!Array.isArray(o.list))o.list=f.list;if(!Array.isArray(o.core))o.core=f.core;else{CORE.forEach(c=>{if(!o.core.some(x=>x.id===c.id))o.core.push({...c})});const sc=o.core.find(x=>x.id==='study');if(sc&&!sc.dif)sc.dif=3}if(!Array.isArray(o.log))o.log=[];if(!Array.isArray(o.swaps))o.swaps=[];if(!o.xp||typeof o.xp!=='object')o.xp={earned:0,spent:0};if(!o.stat||typeof o.stat!=='object')o.stat={};if(!Array.isArray(o.rewards))o.rewards=[];if(!Array.isArray(o.redeems))o.redeems=[];
+ if(!Array.isArray(o.list))o.list=f.list;if(!Array.isArray(o.core))o.core=f.core;else{CORE.forEach(c=>{if(!o.core.some(x=>x.id===c.id))o.core.push({...c})});const sc=o.core.find(x=>x.id==='study');if(sc&&!sc.dif)sc.dif=3}if(!Array.isArray(o.log))o.log=[];if(!Array.isArray(o.swaps))o.swaps=[];if(!o.xp||typeof o.xp!=='object')o.xp={earned:0,spent:0};if(!o.stat||typeof o.stat!=='object')o.stat={};if(!Array.isArray(o.rewards))o.rewards=[];if(!Array.isArray(o.redeems))o.redeems=[];if(!s.wk||typeof s.wk!=='object'){o.wk={};o.log.forEach(l=>{if(l.d&&isOffDay(l.d)){const w=wkOf(l.d);o.wk[w]=(o.wk[w]||0)+1}})}if(!(o.wkBest>=0))o.wkBest=0;
  o.log=o.log.filter(l=>l.d&&daysAgo(l.d)<=30);o.swaps=o.swaps.filter(w=>w.d&&daysAgo(w.d)<=30);return o}
 function load(){try{return norm(JSON.parse(localStorage.getItem(K)))}catch(e){return fresh()}}
 function save(){try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}}
@@ -258,6 +262,9 @@ function move(j,dir){
  const nb=[];let ri=0,inRun=false;p.b.forEach(x=>{if(x.k==='meal'){nb.push(x);inRun=false;return}if(!inRun){nb.push(...laid[ri++]);inRun=true}});
  p.b=nb;return true;
 }
+/* ---------- streak (weeks with a Day OFF quest done) ---------- */
+function streak(){const cur=weekKey(),has=w=>(st.wk[w]||0)>0,now=has(cur);let w=now?cur:wkPrev(cur),n=0;while(has(w)){n++;w=wkPrev(w)}if(n>(st.wkBest||0))st.wkBest=n;return{n,now,best:st.wkBest||0}}
+function wkAdd(b,v){if(!st.plan||st.plan.inp.q==='work')return false;const w=weekKey(),was=(st.wk[w]||0)>0;st.wk[w]=Math.max(0,(st.wk[w]||0)+v);if(!st.wk[w])delete st.wk[w];return v>0&&!was}
 /* ---------- render ---------- */
 let tt;function toast(m){const el=$('toast');el.textContent=m;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,3200)}
 function seg(id,arr,key){const cur=st.inp[key];$(id).innerHTML=arr.map(([v,l])=>'<button type="button" data-v="'+v+'" aria-pressed="'+(Array.isArray(cur)?cur.includes(v):String(cur)===String(v))+'">'+l+'</button>').join('');}
@@ -305,7 +312,10 @@ function drawList(){
 const uiEdit={k:null,i:-1};
 function drawXP(){
  const e=st.xp.earned,lv=lvOf(e),av=e-st.xp.spent,pct=Math.round(lv.into/lv.need*100);
- $('xph').innerHTML='<b>レベル'+lv.L+'</b><span class="xb"><i style="width:'+pct+'%"></i></span><span>次まで '+(lv.need-lv.into)+'</span>';
+ const sk=streak();
+ $('xph').innerHTML='<b>レベル'+lv.L+'</b><span class="xb"><i style="width:'+pct+'%"></i></span><span>次まで '+(lv.need-lv.into)+'</span><button class="stk'+(sk.now?' lit':'')+'" id="stk" type="button" aria-label="'+sk.n+'週連続。カードを引く">'+(sk.n?sk.n+'週連続':'連続 0週')+'</button>';
+ $('skn').textContent=sk.n;$('skb').textContent=sk.best;$('skw').textContent=sk.now?'達成':'まだ';
+ $('skt').textContent=sk.now?'今週はもうクエストをこなしました。来週も1つこなすと'+(sk.n+1)+'週連続です。':sk.n?'今週はまだです。日曜までに休日のクエストを1つ「やった」にすると'+(sk.n+1)+'週連続になります。':'休日のクエストを1つ「やった」にすると、1週目が始まります。1週空くと0に戻ります。';
  $('lvn').textContent=lv.L;$('xpe').textContent=e;$('xpa').textContent=av;$('xpbar').style.width=pct+'%';
  $('xpt').textContent='次のレベルまで あと'+(lv.need-lv.into)+' 経験値（かんたん10・ふつう25・むずかしい50）';
  $('rw').innerHTML=st.rewards.map((r,i)=>'<li><span class="t">'+esc(r.name)+'</span><span class="m">'+r.cost+' 経験値</span><button class="sm" data-rx="'+i+'"'+(av<r.cost?' disabled':'')+'>交換する</button><button class="x" data-rd="'+i+'" aria-label="消す">×</button></li>').join('')||'<li><span class="t" style="color:var(--soft)">ご褒美はまだありません。下で名前と必要な経験値を決めて足せます。</span></li>';
@@ -329,7 +339,34 @@ function drawLog(){drawXP();drawLook();
 function all(){drawNow();drawPlan();drawIdeas();drawList();drawLog()}
 function route(){const v=(location.hash||'#plan').slice(1);const ok=['plan','ideas','list','log'].includes(v)?v:'plan';['plan','ideas','list','log'].forEach(x=>{$('v-'+x).hidden=x!==ok});document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===ok?'page':'false'))}
 
+/* ---------- card ---------- */
+const WORDS=[['集中','ひとつのことだけに、今日の力を使う'],['挑戦','少しだけ、いつもより難しいほうを選ぶ'],['規律','決めたことを、気分より先にやる'],['継続','小さくても、今日もつなげる'],['好奇心','知らないものに、ひとつ手を伸ばす'],['一歩','完璧より、まず動き出す'],['整える','部屋と頭の中を、少しだけ軽くする'],['休息','しっかり休むのも、クエストのうち'],['発見','いつもの道で、新しいものを探す'],['丁寧','急がず、ひとつずつ仕上げる'],['勇気','後回しにしていたことに、手をつける'],['準備','明日の自分が楽になることを、ひとつ']];
+let lastW=-1,hidAt=0;
+function recQuest(){
+ const p=st.plan,n=nowM();
+ if(p&&p.d===today()){const a=p.b.filter(b=>b.k==='act'&&!b.done);if(!p.b.some(b=>b.k==='act'))return null;const c=a.find(b=>b.s<=n&&n<b.e)||a.find(b=>b.s>=n)||a[0];return c?{t:c.t,c:c.c,s:hm(c.s)+'から'}:{t:'今日の予定はすべてやりました',c:'',s:'おつかれさまでした'}}
+ if(mode()==='work')return{t:studyFor(today()),c:'study',s:'21時から'};
+ const it=daily(),g=it.filter(x=>x.c==='grow');const x=g[0]||it[0];return x?{t:x.t,c:x.c,s:'予定を組むとリストから入ります'}:null;
+}
+function showCard(){
+ const ov=$('ov');if(!ov||!st)return;
+ let i;do{i=Math.floor(Math.random()*WORDS.length)}while(i===lastW&&WORDS.length>1);lastW=i;
+ const w=WORDS[i],q=recQuest(),sk=streak();
+ $('cfw').textContent=w[0];$('cfl').textContent=w[1];
+ $('cfq').innerHTML=q?'<span class="cql">今日のおすすめクエスト'+(q.s?'・'+esc(q.s):'')+'</span><span class="cqt">'+tag(q.c)+esc(q.t)+'</span>':'<span class="cql">今日のおすすめクエスト</span><span class="cqt">予定を組むと、ここに出ます</span>';
+ $('cfs').textContent=sk.n?sk.n+'週連続'+(sk.now?'（今週も達成）':'（今週はまだ）'):'連続記録 0週';
+ ov.classList.remove('flip');ov.hidden=false;
+ const rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ if(rm)ov.classList.add('flip');else{void ov.offsetWidth;setTimeout(()=>ov.classList.add('flip'),450)}
+ setTimeout(()=>{const b=$('cgo');if(b)b.focus()},rm?0:1300);
+}
+function hideCard(){const ov=$('ov');if(ov)ov.hidden=true}
+
 /* ---------- events ---------- */
+$('ov').addEventListener('click',e=>{const ov=$('ov');if(!ov.classList.contains('flip')){ov.classList.add('flip');return}if(e.target.closest('#cgo')||e.target===ov||e.target.closest('.cin'))hideCard()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').hidden)hideCard()});
+$('xph').addEventListener('click',e=>{if(e.target.closest('#stk'))showCard()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hidAt=Date.now();else if(hidAt&&Date.now()-hidAt>=30*60e3){hidAt=0;if(ensureWork())inputs();all();showCard()}});
 function onSeg(id,key){$(id).addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const v=b.dataset.v;if(key==='md'){const a=mdArr(st.inp).slice(),i=a.indexOf(v);if(i>=0){if(a.length>1)a.splice(i,1);else{toast('気分は1つ以上選んでください');return}}else a.push(v);st.inp.md=a}else st.inp[key]=key==='hp'?+v:v;save();inputs()})}
 onSeg('wx','wx');onSeg('hp','hp');onSeg('md','md');
 ['ts','te'].forEach(id=>$(id).addEventListener('change',()=>{st.inp[id]=$(id).value;save()}));
@@ -349,8 +386,8 @@ function blockActs(e){
   const xp=DIF[b.dif||difOf(b)][1],key=statKey(b),mins=b.e-b.s,before=lvOf(st.xp.earned).L;
   const sv=st.stat[key]||(st.stat[key]={n:0,min:0,xp:0,c:b.c||'',last:''});
   if(b.done){st.log.push({d:today(),t:b.t,m:mins,c:b.c||'',xp});st.xp.earned+=xp;sv.n++;sv.min+=mins;sv.xp+=xp;sv.last=today();sv.c=b.c||sv.c;
-   const after=lvOf(st.xp.earned).L;toast(after>before?'+'+xp+' 経験値　レベル'+after+'になりました':'+'+xp+' 経験値')}
-  else{const i=st.log.map(l=>l.d===today()&&l.t===b.t).lastIndexOf(true);if(i>=0){const l=st.log[i];st.log.splice(i,1);const x2=l.xp||xp;st.xp.earned=Math.max(0,st.xp.earned-x2);sv.n=Math.max(0,sv.n-1);sv.min=Math.max(0,sv.min-(l.m||mins));sv.xp=Math.max(0,sv.xp-x2)}if(!sv.n)delete st.stat[key]}
+   const first=wkAdd(b,1),after=lvOf(st.xp.earned).L;toast((after>before?'+'+xp+' 経験値　レベル'+after+'になりました':'+'+xp+' 経験値')+(first?'　今週のクエスト達成！'+streak().n+'週連続':''))}
+  else{const i=st.log.map(l=>l.d===today()&&l.t===b.t).lastIndexOf(true);if(i>=0){const l=st.log[i];st.log.splice(i,1);const x2=l.xp||xp;st.xp.earned=Math.max(0,st.xp.earned-x2);sv.n=Math.max(0,sv.n-1);sv.min=Math.max(0,sv.min-(l.m||mins));sv.xp=Math.max(0,sv.xp-x2)}if(!sv.n)delete st.stat[key];wkAdd(b,-1)}
   save();all()}
 }
 $('plan').addEventListener('click',blockActs);$('now').addEventListener('click',blockActs);
@@ -382,7 +419,7 @@ addEventListener('hashchange',route);
 /* ---------- start ---------- */
 function okIdea(x){return x&&typeof x.t==='string'&&x.t.trim()&&x.t.length<=60&&[15,30,45,60,90,120,180,240].includes(+x.m)&&PL[x.p]&&[1,2,3].includes(+x.e)&&MV[x.v]&&['grow','rel','rand'].includes(x.c)}
 function loadIdeas(){fetch('ideas.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!Array.isArray(j.items))return;const items=j.items.filter(okIdea).map(x=>({t:x.t.trim(),m:+x.m,p:x.p,e:+x.e,v:x.v,c:x.c}));if(!items.length)return;const u=String(j.updated||'');if(st.ext&&st.ext.u===u&&st.ext.items.length===items.length)return;st.ext={u,items};save();all()}).catch(()=>{})}
-function start(d){st=d&&d.list?norm(d):load();syncDif();inputs();ensureWork();route();all();setInterval(()=>{if(ensureWork()){inputs();all()}else drawNow()},30000);loadIdeas()}
+function start(d){st=d&&d.list?norm(d):load();syncDif();inputs();ensureWork();route();all();showCard();setInterval(()=>{if(ensureWork()){inputs();all()}else drawNow()},30000);loadIdeas()}
 window.claude?.hot?.snapshot?.(()=>st);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 if('serviceWorker' in navigator&&location.protocol==='https:'&&location.hostname.endsWith('github.io')){navigator.serviceWorker.register('sw.js').catch(()=>{})}

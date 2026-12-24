@@ -102,6 +102,27 @@ nav a{color:var(--soft);text-decoration:none;text-align:center;font:600 11px "Do
 nav a[aria-current=page]{color:#fff;background:linear-gradient(180deg,rgba(212,47,98,.22),rgba(212,47,98,.06));box-shadow:inset 0 -2px 0 var(--coral)}
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#26122b;border:1px solid var(--coral);color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;z-index:6;max-width:90vw;box-shadow:0 0 24px -6px var(--coral)}
 .toast[hidden]{display:none}
+.stk{margin-left:auto;border:1px solid var(--line);background:var(--card);color:var(--soft);border-radius:10px;padding:4px 10px;min-height:32px;font:600 12px "DotGothic16","Noto Sans JP";letter-spacing:.08em;cursor:pointer}
+.stk.lit{color:#ffd27a;border-color:#a8742a;box-shadow:0 0 14px -4px #ffb547}
+.ov{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:24px;background:rgba(8,3,10,.82);backdrop-filter:blur(6px);perspective:1100px}
+.ov[hidden]{display:none!important}
+.cin{position:relative;width:min(300px,78vw);aspect-ratio:5/7;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.3,1.4,.5,1);cursor:pointer;animation:cdrop .45s ease-out}
+.ov.flip .cin{transform:rotateY(180deg)}
+@keyframes cdrop{from{transform:translateY(40px) scale(.9);opacity:0}to{transform:none;opacity:1}}
+.cfc{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:6px;border:3px solid #fff;box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--coral),0 0 40px -6px var(--coral);display:grid;place-items:center;text-align:center;overflow:hidden}
+.cbk{background:repeating-conic-gradient(#2a1330 0 25%,#1b0c20 0 50%) 0 0/16px 16px;color:#fff}
+.cbk div{background:var(--bg);border:2px solid var(--coral);padding:14px 16px;font:600 13px "Orbitron","DotGothic16";letter-spacing:.16em;line-height:1.6}
+.cbk b{display:block;font:500 40px/1 "DotGothic16";color:var(--coral);text-shadow:0 0 14px var(--coral)}
+.cft{transform:rotateY(180deg);background:radial-gradient(110% 70% at 50% 0%,rgba(212,47,98,.35),transparent 65%),linear-gradient(180deg,#2a1230,#140a17);align-content:space-between;padding:18px 16px;gap:10px}
+.cft .ck{font:600 10px "Orbitron","DotGothic16";letter-spacing:.22em;color:#ff97b5}
+.cft .cw{font:500 clamp(44px,15vw,60px)/1.1 "DotGothic16";color:#fff;letter-spacing:.12em;text-shadow:0 0 22px var(--coral)}
+.cft .cl{font-size:12px;color:var(--ink);margin-top:6px}
+.cfq{display:grid;gap:4px;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:4px;padding:10px;text-align:start}
+.cql{font-size:10px;color:var(--soft);letter-spacing:.06em}
+.cqt{font-size:13px;line-height:1.5;color:#fff}
+.cfs{font:600 11px "DotGothic16";color:#ffd27a;letter-spacing:.1em}
+#cgo{min-height:40px;padding:6px 16px;font-size:12px}
+
 </style>
 </head>
 <body>
@@ -151,7 +172,14 @@ nav a[aria-current=page]{color:#fff;background:linear-gradient(180deg,rgba(212,4
   </form>
  </section>
  <section id="v-log" hidden>
-  <h2 class="sec">経験値</h2>
+  <h2 class="sec">連続記録</h2>
+  <div class="nums">
+   <div class="num"><b id="skn">0</b><span>週連続</span></div>
+   <div class="num"><b id="skb">0</b><span>最長（週）</span></div>
+   <div class="num"><b id="skw" style="font-size:clamp(18px,5vw,24px)">まだ</b><span>今週</span></div>
+  </div>
+  <p class="note" id="skt" style="margin-top:10px"></p>
+  <h2 class="sec" style="font-size:22px;margin-top:18px">経験値</h2>
   <div class="nums">
    <div class="num"><b id="lvn">1</b><span>レベル</span></div>
    <div class="num"><b id="xpe">0</b><span>ためた経験値</span></div>
@@ -189,6 +217,17 @@ nav a[aria-current=page]{color:#fff;background:linear-gradient(180deg,rgba(212,4
  <a href="#plan" data-v="plan">予定</a><a href="#ideas" data-v="ideas">今日の提案</a><a href="#list" data-v="list">リスト</a><a href="#log" data-v="log">記録</a>
 </nav>
 <div class="toast" id="toast" role="status" hidden></div>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-label="今日のカード" hidden>
+ <div class="cin">
+  <div class="cfc cbk" aria-hidden="true"><div><b>?</b>LEVEL UP<br>QUEST</div></div>
+  <div class="cfc cft">
+   <div><div class="ck">TODAY'S CARD</div></div>
+   <div><div class="cw" id="cfw"></div><div class="cl" id="cfl"></div></div>
+   <div class="cfq" id="cfq"></div>
+   <div><div class="cfs" id="cfs"></div><button class="btn c" id="cgo" type="button" style="margin-top:8px">冒険に出る</button></div>
+  </div>
+ </div>
+</div>
 <script src="app.js"></script>
 </body>
 </html>
