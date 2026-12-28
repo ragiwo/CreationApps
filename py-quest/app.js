@@ -28,12 +28,13 @@ function bumpStreak() {
 const streakNow = () => (S.streak.last === today() || S.streak.last === yesterday()) ? S.streak.n : 0;
 function lvInfo(xp) { let lv = 1, need = 60, rest = xp; while (rest >= need) { rest -= need; lv++; need = 40 + lv * 20; } return { lv, rest, need }; }
 const titleOf = lv => TITLES.filter(t => lv >= t[0]).pop()[1];
-const isOpen = i => i === 0 || !!S.cleared[ALL[i - 1].id] || !!S.cleared[ALL[i].id];
+// 前のステージをクリアしたら開く。あとから足したステージがあっても、それより先をクリア済みなら開いたままにする
+const isOpen = i => i === 0 || !!S.cleared[ALL[i - 1].id] || ALL.slice(i).some(s => S.cleared[s.id]);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // ===== コードに色をつける =====
 const KW = new Set('if elif else for while in def return True False None and or not import from as pass break continue class try except lambda with is'.split(' '));
-const BI = new Set('print range len str int float max min sum list input abs round sorted type'.split(' '));
+const BI = new Set('print range len str int float max min sum list input abs round sorted type dict self'.split(' '));
 const TOK = /(#.*)|([fFrR]?"[^"]*"?|[fFrR]?'[^']*'?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)|([\s\S])/g;
 function hlLine(line) {
   return line.replace(TOK, (m, c, s, n, w, o, off) => {
@@ -70,7 +71,7 @@ function scene(w) {
   s += STARS.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? .7 : 1.1}" fill="#fff" opacity="${i % 2 ? .3 : .6}"/>`).join('');
   const win = (x, y) => `<rect x="${x}" y="${y}" width="4" height="5" fill="${Y}" opacity=".85"/>`;
   const moon = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r * 2.4}" fill="url(#${id}m)"/><circle cx="${x}" cy="${y}" r="${r}" fill="${lt}" opacity=".9"/>`;
-  switch (w.id) {
+  switch (w.scene || w.id) {
     case 'w1':
       s += moon(330, 30, 9) + `<path d="M0 80Q90 52 190 76T400 66V120H0Z" fill="${b}"/><path d="M0 98Q120 74 240 96T400 92V120H0Z" fill="${d}"/>
 <g fill="#040406"><path d="M70 96v-16l14-11 14 11v16z"/><path d="M110 96v-12l10-8 10 8v12z"/><path d="M250 98v-18l16-12 16 12v18z"/></g>${win(80, 84)}${win(118, 87)}${win(266, 84)}`;

@@ -1,4 +1,4 @@
-// 3つのステップ：1 基礎を覚える（w1〜w6）/ 2 出力から逆算して組み立てる（w7）/ 3 まちがったコードを直す（w8）
+// 3つのステップ：1 基礎を覚える（w1〜w6, w9〜w12）/ 2 出力から逆算して組み立てる（w7）/ 3 まちがったコードを直す（w8）
 // t: choice（選ぶ）/ order（並べる）/ code（書いて動かす）/ build（ブロックを組み立てる）/ fix（AIのコードを読んで直す）
 // code の must: [正規表現, 守れていないときのひとこと, 'x'なら「使ってはいけない」]
 const WORLDS = [
@@ -384,6 +384,264 @@ const WORLDS = [
           must: [['lv\\s*=\\s*power_up\\(', 'lv = power_up(lv) の形で使おう']],
           hint: 'for i in range(3): の中で lv = power_up(lv)。最後に print(f"Lv{lv}")',
           sol: 'def power_up(lv):\n    return lv + 1\n\nlv = 1\nfor i in range(3):\n    lv = power_up(lv)\nprint(f"Lv{lv}")' }
+      ] }
+  ]
+},
+{
+  id: 'w9', step: 1, scene: 'w5', name: '文字の市場', theme: '文字列の操作', color: '#4fb8c9',
+  intro: 'アプリで一番よく扱うのは文字。名前、メール、検索ワード…。文字を切ったり、変えたり、分けたりする呪文を覚えよう。',
+  boss: { name: '市場の封印', color: '#4fb8c9' },
+  stages: [
+    { id: 'w9s1', title: '長さと切り出し',
+      lesson: ['len(文字) で文字数がわかる。',
+               'word[0] で1文字目、word[-1] で最後の1文字。番号はリストと同じく 0 から。',
+               'word[0:3] は 0〜2番目（3 の手前まで）を切り出す。'],
+      ex: 'word = "Python"\nprint(len(word))\nprint(word[0])\nprint(word[0:3])',
+      qs: [
+        { t: 'choice', q: '画面に何が出る？', code: 'word = "コード"\nprint(word[-1])', opts: ['ド', 'コ', 'エラー'], a: 0,
+          why: '-1 は「うしろから1番目」、つまり最後の文字。' },
+        { t: 'choice', q: '画面に何が出る？', code: 's = "abcdef"\nprint(s[1:4])', opts: ['bcd', 'abcd', 'bcde'], a: 0,
+          why: '1番目（b）から、4 の手前（3番目の d）まで。' },
+        { t: 'code', q: '"Hello World" の最初の5文字を出そう', start: 'text = "Hello World"\n', out: 'Hello',
+          must: [['\\[', '[ ] で切り出そう']], hint: 'text[0:5]', sol: 'text = "Hello World"\nprint(text[0:5])' }
+      ] },
+    { id: 'w9s2', title: '文字の変身',
+      lesson: ['.upper() で大文字、.lower() で小文字に。',
+               '.replace("前", "後") で入れかえ、.strip() で前後の空白を消す。フォームに入力された文字の整理によく使う。'],
+      ex: 'name = "  yuu  "\nprint(name.strip())\nprint("abc".upper())\nprint("いぬがすき".replace("いぬ", "ねこ"))',
+      qs: [
+        { t: 'choice', q: '画面に何が出る？', code: 'print("Hello".lower())', opts: ['hello', 'HELLO', 'Hello'], a: 0,
+          why: 'lower は全部小文字にする。' },
+        { t: 'choice', q: '画面に何が出る？', code: 'msg = "  ok  "\nprint(len(msg.strip()))', opts: ['2', '6', '4'], a: 0,
+          why: 'strip で前後の空白が消えて "ok" だけになる。2文字。' },
+        { t: 'code', q: '文の「りんご」をすべて「バナナ」に入れかえて出そう', start: 'text = "りんごとりんごジュース"\n', out: 'バナナとバナナジュース',
+          must: [['replace', 'replace を使おう']], hint: 'text.replace("りんご", "バナナ")', sol: 'text = "りんごとりんごジュース"\nprint(text.replace("りんご", "バナナ"))' }
+      ] },
+    { id: 'w9s3', title: '分ける・つなぐ・さがす',
+      lesson: ['"a,b,c".split(",") は , で区切ってリストにする。split() だけなら空白で区切る。',
+               '"、".join(リスト) はリストを「、」でつないで1つの文字にする。',
+               '"py" in "python" は「含まれているか」を True / False で返す。'],
+      ex: 'tags = "python,app,ai".split(",")\nprint(tags)\nprint(" / ".join(tags))\nprint("app" in tags)',
+      qs: [
+        { t: 'choice', q: '画面に何が出る？', code: 'words = "a b c".split()\nprint(len(words))', opts: ['3', '5', '1'], a: 0,
+          why: '空白で区切って ["a", "b", "c"] の3つになる。' },
+        { t: 'choice', q: '画面に何が出る？', code: 'print("py" in "python")', opts: ['True', 'False', 'エラー'], a: 0,
+          why: '"python" の中に "py" が含まれているので True。検索機能の基本。' },
+        { t: 'code', q: 'リストを「、」でつないで1行で出そう', start: 'items = ["剣", "盾", "薬"]\n', out: '剣、盾、薬',
+          must: [['join', 'join を使おう']], hint: '"、".join(items)', sol: 'items = ["剣", "盾", "薬"]\nprint("、".join(items))' }
+      ] },
+    { id: 'w9s4', title: '市場の封印', boss: true,
+      lesson: ['市場の封印。入力された文字を整えて取り出す、アプリでよくある処理が試される。'],
+      qs: [
+        { t: 'choice', q: '画面に何が出る？', code: 'tel = "090-1234-5678"\nprint(tel.replace("-", ""))', opts: ['09012345678', '090 1234 5678', '090-1234-5678'], a: 0,
+          why: '"-" を "" （何もなし）に入れかえると、ハイフンが消える。' },
+        { t: 'code', q: 'メールアドレスを @ で分けて、ユーザー名（@ の前）を出そう', start: 'email = "yuu@example.com"\n', out: 'yuu',
+          must: [['split', 'split を使おう']], hint: 'email.split("@") の 0番目', sol: 'email = "yuu@example.com"\nprint(email.split("@")[0])' },
+        { t: 'code', q: '名前の前後の空白を消して、「ようこそ、ユウさん」と出そう', start: 'name = "  ユウ  "\n', out: 'ようこそ、ユウさん',
+          must: [['strip', 'strip を使おう']], hint: 'name = name.strip() のあと f文字列で', sol: 'name = "  ユウ  "\nname = name.strip()\nprint(f"ようこそ、{name}さん")' }
+      ] }
+  ]
+},
+{
+  id: 'w10', step: 1, scene: 'w4', name: '辞書の図書館', theme: '辞書（キーと値）', color: '#c9925a',
+  intro: 'ユーザー情報、設定、商品データ。アプリのデータは「名前：中身」の組で持つことが多い。それを扱うのが辞書。',
+  boss: { name: '図書館の封印', color: '#c9925a' },
+  stages: [
+    { id: 'w10s1', title: '辞書を作る',
+      lesson: ['辞書は「キー: 値」の組をまとめたもの。{ } で作る。',
+               'user["name"] のように、キーを指定して値を取り出す。リストは番号、辞書は名前で取り出すイメージ。'],
+      ex: 'user = {"name": "ユウ", "lv": 5}\nprint(user["name"])\nprint(user["lv"])',
+      qs: [
+        { t: 'choice', q: '画面に何が出る？', code: 'item = {"名前": "薬", "値段": 50}\nprint(item["値段"])', opts: ['50', '値段', '薬'], a: 0,
+          why: 'キー "値段" の値は 50。' },
+        { t: 'choice', q: '辞書の正しい書き方は？', optCode: true, opts: ['{"hp": 100}', '["hp": 100]', '("hp" = 100)'], a: 0,
+          why: '辞書は { } で、キーと値を : でつなぐ。' },
+        { t: 'code', q: '辞書 hero から "job" の値を出そう', start: 'hero = {"name": "ユウ", "job": "剣士"}\n', out: '剣士',
+          must: [['hero\\[', 'hero["job"] で取り出そう']], hint: 'print(hero["job"])', sol: 'hero = {"name": "ユウ", "job": "剣士"}\nprint(hero["job"])' }
+      ] },
+    { id: 'w10s2', title: '追加と書きかえ',
+      lesson: ['d["キー"] = 値 で、なければ追加、あれば書きかえ。',
+               'ないキーを d["キー"] で取ろうとするとエラー（KeyError）。d.get("キー", 代わりの値) なら、ないときは代わりの値を返す。'],
+      ex: 'user = {"name": "ユウ"}\nuser["lv"] = 1\nuser["lv"] = user["lv"] + 1\nprint(user)\nprint(user.get("mail", "未登録"))',
+      qs: [
+        { t: 'choice', q: '画面に何が出る？', code: 'd = {"a": 1}\nd["a"] = 5\nprint(d["a"])', opts: ['5', '1', '6'], a: 0,
+          why: 'すでにある "a" は書きかえになる。' },
+        { t: 'choice', q: '画面に何が出る？', code: 'd = {"a": 1}\nprint(d["b"])', opts: ['エラー', 'None', '0'], a: 0,
+          why: 'ないキーは KeyError。d.get("b") なら None、d.get("b", 0) なら 0 が返る。' },
+        { t: 'code', q: 'stock に "パン" を 3 こで追加して、stock をまるごと出そう', start: 'stock = {"牛乳": 2}\n', out: "{'牛乳': 2, 'パン': 3}",
+          must: [['stock\\[', 'stock["パン"] = 3 で追加しよう']], hint: 'stock["パン"] = 3 のあと print(stock)', sol: 'stock = {"牛乳": 2}\nstock["パン"] = 3\nprint(stock)' }
+      ] },
+    { id: 'w10s3', title: '辞書を回す',
+      lesson: ['for k, v in d.items(): で、キーと値を1組ずつ取り出せる。',
+               'd.values() は値だけ、d.keys() はキーだけ。len(d) で組の数。'],
+      ex: 'price = {"薬": 50, "剣": 300}\nfor name, p in price.items():\n    print(f"{name}は{p}円")',
+      qs: [
+        { t: 'choice', q: '画面に何が出る？', code: 'd = {"x": 1, "y": 2}\nprint(len(d))', opts: ['2', '4', '1'], a: 0,
+          why: 'キーと値の組が2つ。' },
+        { t: 'code', q: 'scores の点数を全部足して合計を出そう', start: 'scores = {"国語": 70, "数学": 85, "英語": 90}\ntotal = 0\n', out: '245',
+          must: [['\\bfor\\b', 'for を使おう']], hint: 'for v in scores.values(): の中で total = total + v',
+          sol: 'scores = {"国語": 70, "数学": 85, "英語": 90}\ntotal = 0\nfor v in scores.values():\n    total = total + v\nprint(total)' },
+        { t: 'code', q: '「国語: 70点」の形で全部出そう', start: 'scores = {"国語": 70, "数学": 85}\n', out: '国語: 70点\n数学: 85点',
+          must: [['\\bfor\\b', 'for を使おう']], hint: 'for k, v in scores.items(): の中で print(f"{k}: {v}点")',
+          sol: 'scores = {"国語": 70, "数学": 85}\nfor k, v in scores.items():\n    print(f"{k}: {v}点")' }
+      ] },
+    { id: 'w10s4', title: '図書館の封印', boss: true,
+      lesson: ['図書館の封印。辞書とリストを組み合わせた、本物のアプリのデータに近い形が出てくる。'],
+      qs: [
+        { t: 'choice', q: '画面に何が出る？', code: 'users = [{"name": "ユウ", "lv": 3}, {"name": "ミナ", "lv": 7}]\nprint(users[1]["name"])', opts: ['ミナ', 'ユウ', '7'], a: 0,
+          why: 'リストの1番目（2人目）の辞書の "name"。アプリのデータはこの形が多い。' },
+        { t: 'code', q: 'lv が 5 以上の人の名前だけを出そう', start: 'users = [{"name": "ユウ", "lv": 3}, {"name": "ミナ", "lv": 7}, {"name": "レン", "lv": 5}]\n', out: 'ミナ\nレン',
+          must: [['\\bfor\\b', 'for を使おう'], ['\\bif\\b', 'if を使おう']], hint: 'for u in users: の中で if u["lv"] >= 5:',
+          sol: 'users = [{"name": "ユウ", "lv": 3}, {"name": "ミナ", "lv": 7}, {"name": "レン", "lv": 5}]\nfor u in users:\n    if u["lv"] >= 5:\n        print(u["name"])' },
+        { t: 'code', q: 'それぞれの言葉が何回出てくるか数えて、辞書で出そう', start: 'words = ["a", "b", "a", "c", "a"]\ncount = {}\n', out: "{'a': 3, 'b': 1, 'c': 1}",
+          must: [['\\bfor\\b', 'for を使おう']], hint: 'count[w] = count.get(w, 0) + 1',
+          sol: 'words = ["a", "b", "a", "c", "a"]\ncount = {}\nfor w in words:\n    count[w] = count.get(w, 0) + 1\nprint(count)' }
+      ] }
+  ]
+},
+{
+  id: 'w11', step: 1, scene: 'w6', name: '守りの砦', theme: '型変換・論理演算・エラー処理', color: '#9a8fd0',
+  intro: 'アプリは、ユーザーが変な入力をしても止まってはいけない。種類を変える、条件を組み合わせる、エラーから守る。そのための呪文。',
+  boss: { name: '砦の封印', color: '#9a8fd0' },
+  stages: [
+    { id: 'w11s1', title: '種類を変える',
+      lesson: ['入力欄から来るものは、数字に見えても「文字」。int("12") で数に、str(5) で文字に、float("1.5") で小数に変える。',
+               '"7" * 2 は "77"（文字のくり返し）、int("7") * 2 は 14。種類で結果が変わる。'],
+      ex: 'age = "20"\nprint(int(age) + 1)\nprint("Lv" + str(5))\nprint(float("1.5") * 2)',
+      qs: [
+        { t: 'choice', q: '画面に何が出る？', code: 'print(int("7") * 2)', opts: ['14', '77', 'エラー'], a: 0,
+          why: 'int で数の 7 にしてから 2 倍。' },
+        { t: 'choice', q: '画面に何が出る？', code: 'print("7" * 2)', opts: ['77', '14', 'エラー'], a: 0,
+          why: '文字に * をかけると、その文字をくり返す。' },
+        { t: 'code', q: '文字の "120" と "80" を数として足して、200 を出そう', start: 'a = "120"\nb = "80"\n', out: '200',
+          must: [['int\\(', 'int( ) で数に変えよう']], hint: 'int(a) + int(b)', sol: 'a = "120"\nb = "80"\nprint(int(a) + int(b))' }
+      ] },
+    { id: 'w11s2', title: 'and・or・not',
+      lesson: ['A and B は「両方 True なら True」、A or B は「どちらか True なら True」、not A は「逆」。',
+               'ログイン判定や入力チェックなど、条件を組み合わせる場面で毎日のように使う。'],
+      ex: 'age = 20\nmember = True\nif age >= 18 and member:\n    print("入れます")\nprint(not member)',
+      qs: [
+        { t: 'choice', q: '画面に何が出る？', code: 'print(5 > 3 and 2 > 4)', opts: ['False', 'True', 'エラー'], a: 0,
+          why: '2 > 4 が False なので、and は False。' },
+        { t: 'choice', q: '画面に何が出る？', code: 'print(5 > 3 or 2 > 4)', opts: ['True', 'False', 'エラー'], a: 0,
+          why: '5 > 3 が True なので、or は True。' },
+        { t: 'code', q: 'name が "admin" かつ pw が "1234" なら「OK」、そうでなければ「NG」と出そう', start: 'name = "admin"\npw = "1234"\n', out: 'OK',
+          must: [['\\band\\b', 'and を使おう'], ['\\belse\\b', 'else も使おう']], hint: 'if name == "admin" and pw == "1234":',
+          sol: 'name = "admin"\npw = "1234"\nif name == "admin" and pw == "1234":\n    print("OK")\nelse:\n    print("NG")' }
+      ] },
+    { id: 'w11s3', title: 'break と continue',
+      lesson: ['break はくり返しをその場で終わらせる。見つかったら探すのをやめる、などに使う。',
+               'continue はその回だけとばして、次の回へ進む。'],
+      ex: 'for n in [3, 8, -1, 5]:\n    if n < 0:\n        break\n    print(n)',
+      qs: [
+        { t: 'choice', q: '画面に何が出る？', code: 'for i in range(5):\n    if i == 2:\n        continue\n    print(i)', opts: ['0, 1, 3, 4', '0, 1', '0, 1, 2, 3, 4'], a: 0,
+          why: 'i が 2 の回だけとばして、続きは進む。' },
+        { t: 'choice', q: '最後に出る数は？', code: 'for i in range(10):\n    if i == 3:\n        break\n    print(i)', opts: ['2', '3', '9'], a: 0,
+          why: 'i が 3 になった時点で、print の前に終わる。' },
+        { t: 'code', q: '最初の「当たり」を見つけたら「〇番目で見つけた」と出して、探すのをやめよう', start: 'boxes = ["はずれ", "はずれ", "当たり", "当たり"]\ni = 0\nfor b in boxes:\n    i = i + 1\n', out: '3番目で見つけた',
+          must: [['\\bbreak\\b', 'break を使おう']], hint: 'if b == "当たり": の中で print のあと break',
+          sol: 'boxes = ["はずれ", "はずれ", "当たり", "当たり"]\ni = 0\nfor b in boxes:\n    i = i + 1\n    if b == "当たり":\n        print(f"{i}番目で見つけた")\n        break' }
+      ] },
+    { id: 'w11s4', title: 'try と except',
+      lesson: ['try: の中でエラーが起きたら、止まらずに except: の中へ飛ぶ。',
+               'except ValueError: のように、受け止めるエラーの種類を書くのが基本。アプリが落ちないための大事な守り。'],
+      ex: 'try:\n    n = int("abc")\n    print(n)\nexcept ValueError:\n    print("数字を入れてね")',
+      qs: [
+        { t: 'choice', q: '画面に何が出る？', code: 'try:\n    print(10 / 0)\nexcept ZeroDivisionError:\n    print("0では割れない")', opts: ['0では割れない', 'エラーで止まる', '10'], a: 0,
+          why: '0 で割るエラーを except が受け止める。' },
+        { t: 'choice', q: '画面に出るのはどれ？', code: 'try:\n    print("A")\n    x = int("5")\n    print("B")\nexcept ValueError:\n    print("C")', opts: ['A と B', 'A と C', 'C'], a: 0,
+          why: 'int("5") は成功するので、エラーは起きない。except の中は動かない。' },
+        { t: 'code', q: '文字を数に変えて出す。失敗したら「数字ではありません」と出そう', start: 'text = "十二"\n', out: '数字ではありません',
+          must: [['\\btry\\b', 'try を使おう'], ['\\bexcept\\b', 'except を使おう']], hint: 'try: の中で int(text)、except ValueError: の中で print',
+          sol: 'text = "十二"\ntry:\n    n = int(text)\n    print(n)\nexcept ValueError:\n    print("数字ではありません")' }
+      ] },
+    { id: 'w11s5', title: '砦の封印', boss: true,
+      lesson: ['砦の封印。変な入力にも負けない守りを組もう。'],
+      qs: [
+        { t: 'choice', q: '画面に何が出る？', code: 'print(int("3") + int("4") * 2)', opts: ['11', '14', '34'], a: 0,
+          why: 'かけ算が先。3 + 8 = 11。' },
+        { t: 'code', q: 'リストの文字を数に変えて合計しよう。数にできないものはとばす', start: 'data = ["10", "x", "20", "5"]\ntotal = 0\n', out: '35',
+          must: [['\\btry\\b', 'try を使おう'], ['\\bfor\\b', 'for を使おう']], hint: 'for の中で try: total = total + int(d) / except ValueError: continue',
+          sol: 'data = ["10", "x", "20", "5"]\ntotal = 0\nfor d in data:\n    try:\n        total = total + int(d)\n    except ValueError:\n        continue\nprint(total)' },
+        { t: 'code', q: 'age が 13 以上かつ 60 未満なら「一般」、それ以外は「割引」と出そう', start: 'age = 65\n', out: '割引',
+          must: [['\\band\\b', 'and を使おう']], hint: 'if age >= 13 and age < 60:',
+          sol: 'age = 65\nif age >= 13 and age < 60:\n    print("一般")\nelse:\n    print("割引")' }
+      ] }
+  ]
+},
+{
+  id: 'w12', step: 1, scene: 'w3', name: '秘伝の書庫', theme: 'モジュール・JSON・内包表記・クラス', color: '#d07a9a',
+  intro: '基礎の最後は、本物のアプリづくりで毎日使う道具。用意された道具を呼び出す、データをやりとりする、短く書く、設計図を作る。',
+  boss: { name: '書庫の封印', color: '#d07a9a' },
+  stages: [
+    { id: 'w12s1', title: 'import で道具を借りる',
+      lesson: ['import math のように書くと、Pythonに用意された道具箱（モジュール）が使える。',
+               'math.sqrt(16) は平方根、math.ceil は切り上げ、math.floor は切り捨て。random.randint(1, 6) はサイコロのような乱数。'],
+      ex: 'import math\nprint(math.sqrt(16))\nprint(math.floor(3.7))',
+      qs: [
+        { t: 'choice', q: 'import random のあと random.randint(1, 6) で出る可能性がある数は？', opts: ['1〜6', '0〜6', '1〜5'], a: 0,
+          why: 'randint は両はしの数も入る。range とちがうので注意。' },
+        { t: 'choice', q: '画面に何が出る？', code: 'import math\nprint(math.ceil(2.1))', opts: ['3', '2', '2.1'], a: 0,
+          why: 'ceil は切り上げ。' },
+        { t: 'code', q: '半径 3 の円の面積を math.pi で計算し、round(…, 2) で小数2けたにして出そう', start: 'import math\nr = 3\n', out: '28.27',
+          must: [['math\\.pi', 'math.pi を使おう'], ['round\\(', 'round を使おう']], hint: 'round(math.pi * r * r, 2)',
+          sol: 'import math\nr = 3\nprint(round(math.pi * r * r, 2))' }
+      ] },
+    { id: 'w12s2', title: 'JSONでやりとり',
+      lesson: ['アプリとサーバーは、JSON という文字の形でデータをやりとりする。見た目は辞書やリストとそっくり。',
+               'import json して、json.loads(文字) で辞書に、json.dumps(辞書) で文字にする。'],
+      ex: 'import json\ntext = \'{"name": "ユウ", "lv": 5}\'\ndata = json.loads(text)\nprint(data["lv"])',
+      qs: [
+        { t: 'choice', q: 'json.loads(\'{"a": 1}\') の結果は？', opts: ['辞書', '文字', 'リスト'], a: 0,
+          why: 'loads は JSON の文字を、Python の辞書（やリスト）に変える。' },
+        { t: 'choice', q: '画面に何が出る？', code: 'import json\nprint(json.dumps({"a": 1}))', optCode: true, opts: ['{"a": 1}', "{'a': 1}", 'エラー'], a: 0,
+          why: 'JSON はダブルクォーテーション " を使う決まり。print(辞書) の \' とはちがう。' },
+        { t: 'code', q: 'JSON の文字から "title" を取り出して出そう', start: 'import json\ntext = \'{"title": "PY QUEST", "ver": 3}\'\n', out: 'PY QUEST',
+          must: [['loads', 'json.loads を使おう']], hint: 'data = json.loads(text) のあと data["title"]',
+          sol: 'import json\ntext = \'{"title": "PY QUEST", "ver": 3}\'\ndata = json.loads(text)\nprint(data["title"])' }
+      ] },
+    { id: 'w12s3', title: '内包表記で短く',
+      lesson: ['[n * 2 for n in nums] と書くと、for で作るリストを1行で作れる（内包表記）。',
+               '[n for n in nums if n > 0] のように if をつけると、条件に合うものだけを集められる。'],
+      ex: 'nums = [1, 2, 3, 4]\nprint([n * 2 for n in nums])\nprint([n for n in nums if n % 2 == 0])',
+      qs: [
+        { t: 'choice', q: '画面に何が出る？', code: 'print([x + 1 for x in [1, 2, 3]])', optCode: true, opts: ['[2, 3, 4]', '[1, 2, 3]', '6'], a: 0,
+          why: '1つずつ +1 した新しいリスト。' },
+        { t: 'code', q: '内包表記で、words を全部大文字にしたリストを作って出そう', start: 'words = ["py", "app", "ai"]\n', out: "['PY', 'APP', 'AI']",
+          must: [['\\[.*\\bfor\\b.*\\bin\\b', '[ ... for ... in ... ] の形で書こう']], hint: '[w.upper() for w in words]',
+          sol: 'words = ["py", "app", "ai"]\nprint([w.upper() for w in words])' },
+        { t: 'code', q: '内包表記で、60点以上だけのリストを作って出そう', start: 'scores = [72, 45, 90, 58]\n', out: '[72, 90]',
+          must: [['\\[.*\\bfor\\b.*\\bif\\b', '[ ... for ... in ... if ... ] の形で書こう']], hint: '[s for s in scores if s >= 60]',
+          sol: 'scores = [72, 45, 90, 58]\nprint([s for s in scores if s >= 60])' }
+      ] },
+    { id: 'w12s4', title: 'クラスという設計図',
+      lesson: ['class は、データとそれを扱う関数（メソッド）をひとまとめにした設計図。',
+               '__init__ は作るときに最初に動く準備の関数。self は「そのもの自身」で、self.name のように自分のデータを持つ。',
+               'Hero("ユウ") で設計図から1人作り、h.level_up() のようにメソッドを呼ぶ。'],
+      ex: 'class Hero:\n    def __init__(self, name):\n        self.name = name\n        self.lv = 1\n\n    def level_up(self):\n        self.lv = self.lv + 1\n\nh = Hero("ユウ")\nh.level_up()\nprint(f"{h.name} Lv{h.lv}")',
+      qs: [
+        { t: 'choice', q: 'クラスの中の self.lv は何？', opts: ['作った1つ1つが自分で持つ lv', '全部で共通の1つの数', '関数の名前'], a: 0,
+          why: 'self は「そのもの自身」。2人作れば、それぞれが自分の lv を持つ。' },
+        { t: 'choice', q: '画面に何が出る？', code: 'class Box:\n    def __init__(self, n):\n        self.n = n\n\na = Box(3)\nb = Box(5)\nprint(a.n + b.n)', opts: ['8', '3', 'エラー'], a: 0,
+          why: 'a と b はそれぞれ自分の n（3 と 5）を持っている。' },
+        { t: 'code', q: 'count を 1 増やすメソッド add を完成させて、3回呼んだあとの count を出そう',
+          start: 'class Counter:\n    def __init__(self):\n        self.count = 0\n\n    def add(self):\n        \n\nc = Counter()\nc.add()\nc.add()\nc.add()\nprint(c.count)', out: '3',
+          must: [['self\\.count\\s*=\\s*self\\.count\\s*\\+|self\\.count\\s*\\+=', 'self.count を増やそう']], hint: 'add の中に self.count = self.count + 1',
+          sol: 'class Counter:\n    def __init__(self):\n        self.count = 0\n\n    def add(self):\n        self.count = self.count + 1\n\nc = Counter()\nc.add()\nc.add()\nc.add()\nprint(c.count)' }
+      ] },
+    { id: 'w12s5', title: '書庫の封印', boss: true,
+      lesson: ['基礎の最後の封印。ここまでの道具を組み合わせよう。'],
+      qs: [
+        { t: 'choice', q: '画面に何が出る？', code: 'class Shop:\n    def __init__(self):\n        self.items = []\n\n    def add(self, item):\n        self.items.append(item)\n\ns = Shop()\ns.add("剣")\ns.add("盾")\nprint(len(s.items))', opts: ['2', '0', 'エラー'], a: 0,
+          why: 'add を2回呼んで、items に2つ入った。' },
+        { t: 'code', q: 'JSON から users を読み、lv が 5 以上の人の名前を内包表記でリストにして出そう',
+          start: 'import json\ntext = \'[{"name": "ユウ", "lv": 3}, {"name": "ミナ", "lv": 7}, {"name": "レン", "lv": 5}]\'\nusers = json.loads(text)\n', out: "['ミナ', 'レン']",
+          must: [['\\[.*\\bfor\\b', '内包表記で書こう']], hint: '[u["name"] for u in users if u["lv"] >= 5]',
+          sol: 'import json\ntext = \'[{"name": "ユウ", "lv": 3}, {"name": "ミナ", "lv": 7}, {"name": "レン", "lv": 5}]\'\nusers = json.loads(text)\nprint([u["name"] for u in users if u["lv"] >= 5])' },
+        { t: 'code', q: 'Item クラスを完成させよう。name と price を持ち、label() で「名前：価格円」を返す',
+          start: 'class Item:\n    def __init__(self, name, price):\n        \n\n    def label(self):\n        \n\nprint(Item("薬", 50).label())', out: '薬：50円',
+          must: [['\\breturn\\b', 'label は return で返そう']], hint: '__init__ で self.name = name と self.price = price。label で return f"{self.name}：{self.price}円"',
+          sol: 'class Item:\n    def __init__(self, name, price):\n        self.name = name\n        self.price = price\n\n    def label(self):\n        return f"{self.name}：{self.price}円"\n\nprint(Item("薬", 50).label())' }
       ] }
   ]
 },
