@@ -283,7 +283,7 @@ function sheet(html, cls) { $('#sheetIn').innerHTML = html; const s = $('#sheet'
 function closeSheet() { $('#sheet').className = 'sheet'; }
 function floatText(t, ng) { const d = document.createElement('div'); d.className = 'float' + (ng ? ' ng' : ''); d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1000); }
 function burst() {
-  const cols = ['#d4a84a', '#4fd18b', '#8b7cf6', '#e0314f', '#ffffff'];
+  const cols = ['#5fe3ff', '#4fd18b', '#8b7cf6', '#c9f6ff', '#ffffff'];
   const fl = document.createElement('div'); fl.className = 'flash'; document.body.appendChild(fl); setTimeout(() => fl.remove(), 700);
   for (let i = 0; i < 16; i++) {
     const p = document.createElement('i'), a = Math.random() * Math.PI * 2, r = 60 + Math.random() * 110;

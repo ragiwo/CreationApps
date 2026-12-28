@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PY QUEST</title>
-<meta name="claude:search" content="完全初心者がPythonを3つの段階で学ぶダークな雰囲気のゲーム型学習アプリ。基礎の呪文を覚え、出力から逆算してコードのブロックを組み立てるパズルを解き、最後はAIが書いたまちがったコードの出力を予想して直す。黒い画面に金と紫の光、色つきのコードエディタ、封印を解いて進むステージマップ。">
-<meta name="theme-color" content="#050507">
+<meta name="claude:search" content="完全初心者がPythonを3つの段階で学ぶゲーム型の学習アプリ。基礎の呪文を覚え、出力から逆算してコードのブロックを組み立てるパズルを解き、最後はAIが書いたまちがったコードの出力を予想して直す。黒い画面に水色の光る線と半透明のパネルが浮かぶ、近未来の仮想空間のゲーム画面のようなデザイン。">
+<meta name="theme-color" content="#03060b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Dela+Gothic+One&family=M+PLUS+1:wght@400;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=M+PLUS+1:wght@400;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#050507;--glass:rgba(17,16,24,.88);--glass2:rgba(28,26,40,.85);--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.16);--ink:#e9e6f0;--sub:#8f8aa3;--y:#d4a84a;--y2:#9c6f25;--vi:#8b7cf6;--cr:#e0314f;--ok:#4fd18b;--ng:#e0314f;--mono:"JetBrains Mono","BIZ UDGothic","Noto Sans Mono CJK JP",monospace;--disp:"Dela Gothic One","M PLUS 1",sans-serif;--num:"Cinzel","Dela Gothic One",serif}
 *{box-sizing:border-box;min-width:0}
@@ -273,6 +273,69 @@ textarea.box{width:100%;min-height:90px;background:#08080c;color:var(--ink);bord
 .sect h3{font-size:18px;margin:0 0 6px}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 @media (max-width:420px){.node .c{width:50px;height:50px}.node .c em{font-size:18px}.node.boss .c{width:56px;height:56px}.node.boss .c svg{width:40px;height:40px}.path:before,.path .fill{top:40px}.wban h3{font-size:20px}.sealbar{grid-template-columns:70px minmax(0,1fr)}.sealbar svg{width:66px;height:66px}.lesson h2{font-size:26px}.steph span{font-size:17px}}
+
+/* ===== 仮想空間のゲーム画面風（上書き） ===== */
+:root{--bg:#03060b;--glass:rgba(6,18,30,.74);--glass2:rgba(10,28,44,.8);--line:rgba(95,227,255,.13);--line2:rgba(95,227,255,.32);--ink:#e4f6ff;--sub:#7f9db2;--y:#5fe3ff;--y2:#1b86a8;--num:"Orbitron","M PLUS 1",sans-serif;--disp:"M PLUS 1",sans-serif;--cut:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+h1,h2,h3{font-weight:800;letter-spacing:.03em}
+body{background:radial-gradient(900px 520px at 50% -220px,rgba(95,227,255,.17),transparent 70%),radial-gradient(600px 500px at 112% 55%,rgba(139,124,246,.10),transparent 70%),radial-gradient(500px 400px at -20% 30%,rgba(224,49,79,.06),transparent 70%),var(--bg)}
+body:before{inset:auto -60% -12% -60%;height:58vh;opacity:.55;background-image:linear-gradient(rgba(95,227,255,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(95,227,255,.22) 1px,transparent 1px);background-size:46px 46px;transform:perspective(380px) rotateX(64deg);transform-origin:50% 100%;-webkit-mask-image:linear-gradient(transparent,#000 75%);mask-image:linear-gradient(transparent,#000 75%)}
+body:after{background:repeating-linear-gradient(rgba(255,255,255,.022) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.72))}
+.top{background:linear-gradient(rgba(3,6,11,.95),rgba(3,10,18,.82));border-bottom:1px solid var(--line2);box-shadow:0 6px 24px rgba(95,227,255,.07)}
+.lvb{background:linear-gradient(160deg,#c9f6ff,var(--y) 50%,var(--y2));color:#00131c}
+.lvwrap{filter:drop-shadow(0 0 8px rgba(95,227,255,.5))}
+.bar{height:9px;border-radius:2px;border-color:var(--line2);background:rgba(95,227,255,.06)}
+.bar i{border-radius:0;background:repeating-linear-gradient(90deg,var(--y) 0 7px,transparent 7px 9px);box-shadow:0 0 10px rgba(95,227,255,.7)}
+.pyst{font-family:var(--num);font-size:10px;letter-spacing:.12em}
+.pyst.ok{color:#7ff0c0}
+/* 半透明の浮かぶパネル＋四すみの光る角 */
+.world,.qcard,.say,.quest,.sealbar,.steps3 div,.list div,.goal,.req,.outbox,.codebox,.edw,.bprog{border-radius:4px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.qcard,.say,.quest,.steps3 div,.list div{border:1px solid var(--line2);background:linear-gradient(var(--y),var(--y)) top left/14px 2px no-repeat,linear-gradient(var(--y),var(--y)) top left/2px 14px no-repeat,linear-gradient(var(--y),var(--y)) bottom right/14px 2px no-repeat,linear-gradient(var(--y),var(--y)) bottom right/2px 14px no-repeat,var(--glass)}
+.say{border-left:1px solid var(--line2)}
+.say.seal,.sealbar{border-color:rgba(224,49,79,.5);background:linear-gradient(var(--cr),var(--cr)) top left/14px 2px no-repeat,linear-gradient(var(--cr),var(--cr)) top left/2px 14px no-repeat,linear-gradient(var(--cr),var(--cr)) bottom right/14px 2px no-repeat,linear-gradient(var(--cr),var(--cr)) bottom right/2px 14px no-repeat,rgba(28,6,14,.62)}
+.quest{background:linear-gradient(var(--y),var(--y)) top left/18px 2px no-repeat,linear-gradient(var(--y),var(--y)) top left/2px 18px no-repeat,linear-gradient(var(--y),var(--y)) bottom right/18px 2px no-repeat,linear-gradient(var(--y),var(--y)) bottom right/2px 18px no-repeat,linear-gradient(135deg,rgba(95,227,255,.14),rgba(6,18,30,.7));box-shadow:0 0 24px rgba(95,227,255,.12)}
+.quest .ql,.tag,.say .who,.steph b{color:var(--y);text-shadow:0 0 8px rgba(95,227,255,.6)}
+.quest .go{border-radius:4px;background:linear-gradient(180deg,#c9f6ff,var(--y2));color:#00131c;box-shadow:0 0 16px rgba(95,227,255,.6)}
+.quest .go{animation:glow 2s infinite}
+@keyframes glow{50%{box-shadow:0 0 28px rgba(95,227,255,.95)}}
+.world{border:1px solid var(--line2);background:rgba(6,18,30,.6);box-shadow:0 0 0 1px rgba(0,0,0,.4),0 14px 34px rgba(0,0,0,.55)}
+.world.cur{box-shadow:0 0 0 1px var(--wc),0 0 26px rgba(95,227,255,.12)}
+.wban:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(rgba(95,227,255,.05) 0 1px,transparent 1px 4px)}
+.logo{font-family:var(--num);letter-spacing:.08em;background:linear-gradient(180deg,#f2fdff 10%,var(--y) 55%,#13627c);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 14px rgba(95,227,255,.4))}
+.logo span{letter-spacing:.55em}
+.clear,.lvov .lt{background:linear-gradient(180deg,#f2fdff,var(--y) 60%,#13627c);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 14px rgba(95,227,255,.45))}
+.xp,.result .big{color:var(--y);text-shadow:0 0 12px rgba(95,227,255,.6)}
+.float{color:var(--y);text-shadow:0 0 12px rgba(95,227,255,.8),0 2px 0 #000}
+/* 角を落としたボタン */
+.btn,.opt,.tk,.keys button,.bctl button,.sh .x{border-radius:0;clip-path:var(--cut)}
+.btn{background:linear-gradient(180deg,rgba(95,227,255,.10),rgba(95,227,255,.03));border-color:var(--line2)}
+.btn.main{color:#00131c;background:linear-gradient(180deg,#c9f6ff,var(--y) 45%,#2a9cc0);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
+.btn.main:active{transform:translateY(2px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
+.btn.danger{background:rgba(224,49,79,.1)}
+.opt{background:linear-gradient(90deg,rgba(95,227,255,.08),rgba(6,18,30,.7))}
+.opt .ob{border-radius:2px;color:var(--y);border-color:var(--line2)}
+.tools .btn svg{color:var(--y);filter:drop-shadow(0 0 6px rgba(95,227,255,.6))}
+.node.open .c{border-color:var(--y);box-shadow:0 0 0 3px rgba(95,227,255,.15),0 0 18px rgba(95,227,255,.5);animation:glow 2s infinite}
+.node.open .nl{color:var(--y)}
+.steps3 .on{border-color:var(--y)}
+.steps3 .on b{color:var(--y)}
+.dots i{border-radius:1px}
+.dots i.now{background:var(--y);box-shadow:0 0 8px var(--y)}
+.bl.sel{background:rgba(95,227,255,.10);border-left-color:var(--y)}
+.bl.sel .bn{color:var(--y)}
+.edw:focus-within{border-color:var(--y);box-shadow:0 0 0 1px var(--y),0 0 22px rgba(95,227,255,.2)}
+.edbody textarea{caret-color:var(--y)}
+.hint{background:rgba(95,227,255,.06);border-color:rgba(95,227,255,.28);border-left-color:var(--y)}
+.warn{background:rgba(224,160,60,.1);border-color:#c98a3e}
+.cbbar .ai{background:var(--vi)}
+.sheet{border-radius:0;background:linear-gradient(180deg,rgba(6,22,36,.97),rgba(3,8,14,.99));box-shadow:0 -10px 40px rgba(0,0,0,.7),0 -1px 18px rgba(79,209,139,.15)}
+.sheet .in:before{content:"SYSTEM MESSAGE";display:block;font:700 10px var(--num);letter-spacing:.35em;color:var(--sub);margin-bottom:6px}
+.lvov{background:radial-gradient(circle,rgba(4,40,56,.9),rgba(2,4,8,.97) 70%)}
+.lvov .ln{text-shadow:0 0 26px var(--y)}
+/* パネルが開く動き */
+#app>*{animation:hudopen .38s cubic-bezier(.2,.9,.3,1) both;transform-origin:50% 50%}
+#app>*:nth-child(2){animation-delay:.05s}#app>*:nth-child(3){animation-delay:.1s}#app>*:nth-child(4){animation-delay:.15s}#app>*:nth-child(n+5){animation-delay:.2s}
+@keyframes hudopen{from{opacity:0;transform:scaleY(.04)}55%{opacity:1}to{transform:none}}
+@media (prefers-reduced-motion:reduce){#app>*{animation:none!important}}
 </style>
 </head>
 <body>

@@ -1,4 +1,4 @@
-const C = 'py-quest-v2';
+const C = 'py-quest-v3';
 const FILES = ['./', 'index.html', 'app.js', 'lessons.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C && k !== 'py-quest-lib').map(k => caches.delete(k))))); self.clients.claim(); });
